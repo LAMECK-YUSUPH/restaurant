@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<title>Mfumo wa Restaurant</title>
+<meta name="claude:search" content="Mfumo wa mauzo kwa restaurant kwa Kiswahili. Msimamizi husajili vyakula, wahudumu na kuona ripoti za mauzo; wahudumu huuza, huthibitisha kwa jina na nenosiri, na kupata risiti. Inafanana na POS ya mgahawa.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<!--
+=====================================================================
+ MWONGOZO WA FAILI HILI (soma kwanza)
+=====================================================================
+ Faili hili lilijengwa kwa hatua nyingi. Kila hatua mpya iko CHINI ya
+ iliyotangulia na INAFUTA (override) kazi ya zamani yenye jina lilelile.
+ SHERIA MUHIMU: kazi iliyo CHINI KABISA ndiyo inayotumika.
+ Kwa hiyo ukihariri home() au hdr() sehemu ya juu, hakuna kitakachobadilika.
+
+ GOOGLE SHEET: data yote huhifadhiwa kwenye Google Sheet (hakuna localStorage). Weka SHEET_URL
+ kwenye sehemu [0] chini ya <body>; backend iko kwenye faili Code.gs. Kila kuhifadhi kunaonyesha
+ ujumbe wa mafanikio au kushindwa.
+
+ RAMANI (kutoka juu hadi chini):
+  1. STYLE ya kwanza ....... rangi na muundo wa msingi (kadi, vitufe, jedwali)
+  2. SCRIPT ya kwanza ...... data (seed), kuhifadhi, kurasa za awali
+  3. SCRIPT ya pili ........ vyakula kwa makundi, stoo, matawi, ripoti, mauzo, risiti
+  4. STYLE/SCRIPT za header ya zamani na mawasiliano (zimebadilishwa na za mwisho)
+  5. SCRIPT ya LOGO2 ....... nembo ya risiti/PDF na namba za simu za awali
+  6. jsPDF .................. maktaba ya PDF
+  7. SCRIPT ya routing ...... go(), login ya msimamizi, kupakua PDF
+  8. SCRIPT ya slideshow .... picha za vyakula za ukurasa wa mwanzo
+  9. STYLE 'lux-theme' ...... MUONEKANO MPYA (header, home, login)  <-- hariri hapa kwa muonekano
+ 10. SCRIPT ya mwisho ....... hdr(), home(), loginP() ZA SASA            <-- hariri hapa kwa muundo
+
+ NINI NIBADILISHE WAPI?
+  - Rangi (dhahabu/kijani) ......... STYLE 'lux-theme', juu: --gold, --deep
+  - Header (nembo, vitufe) ......... SCRIPT ya mwisho: hdr  + CSS '.lh'
+  - Ukurasa wa mwanzo .............. SCRIPT ya mwisho: home + CSS '.hr', '.role'
+  - Login ya msimamizi ............. SCRIPT ya mwisho: loginP + CSS '.lg'
+  - Picha za slideshow ............. Mipangilio ya msimamizi (kupakia), au PHOTO kwenye SCRIPT ya slideshow
+  - Jina la restaurant, simu, eneo,
+    barua pepe, nenosiri ........... Msimamizi > Mipangilio (HAIHITAJI kuhariri code)
+  - Nembo ya header ................ LOGO (mwanzo wa SCRIPT ya pili)
+  - Nembo ya risiti na PDF ......... LOGO2 (SCRIPT ya LOGO2)
+  - Vyakula vya kuanzia ............ seed() kwenye SCRIPT ya kwanza (hutumika mara ya kwanza tu kuandaa Google Sheet; baada ya hapo data inatoka Sheet. Badilisha kupitia Msimamizi > Vyakula)
+=====================================================================
+-->
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef2ef;--card:#fff;--ink:#16231c;--mut:#5d6b63;--line:#d6ded9;--pri:#0e5a43;--onpri:#fff;--acc:#e9a21a;--bad:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101814;--card:#18231d;--ink:#e8efea;--mut:#98a79f;--line:#2b3a32;--pri:#3fb88f;--onpri:#06150f;--acc:#f0b43c;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101814;--card:#18231d;--ink:#e8efea;--mut:#98a79f;--line:#2b3a32;--pri:#3fb88f;--onpri:#06150f;--acc:#f0b43c;--bad:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,system-ui,sans-serif;margin:0 0 .5rem;line-height:1.15}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+.brand{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.25rem}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
+button.p{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
+button.d{color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.hero{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-top:24px}
+.big{text-align:left;padding:28px 22px;border-radius:14px;border:0;min-height:170px;display:flex;flex-direction:column;justify-content:flex-end}
+.big h2{font-size:1.8rem}.big span{opacity:.85}
+.big.a{background:var(--pri);color:var(--onpri)}.big.b{background:var(--acc);color:#2b1c00}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}.row>button{flex:0 0 auto}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:.92rem}th{color:var(--mut);font-weight:500}
+.r{text-align:right}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:1.35rem;font-family:'Bricolage Grotesque',sans-serif}
+.pos{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.item{text-align:left;padding:12px;min-height:76px}.item b{display:block}.item small{color:var(--mut)}
+.cl{display:grid;grid-template-columns:1fr 92px auto;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.q{display:flex;gap:4px;align-items:center}.q button{padding:2px 9px}
+.tot{display:flex;justify-content:space-between;font-size:1.3rem;font-weight:700;padding:12px 0}
+.mut{color:var(--mut)}.err{color:var(--bad);margin:6px 0 0;min-height:1.2em}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px;z-index:20}
+#modal.on{display:flex}.box{background:var(--card);border-radius:14px;padding:18px;width:100%;max-width:420px}
+.rc{font-family:ui-monospace,Menlo,monospace;font-size:.85rem}.rc .lg{width:52px;height:52px;border-radius:50%;background:var(--pri);color:var(--onpri);display:grid;place-items:center;font:700 1.3rem 'Bricolage Grotesque',sans-serif;margin:0 auto 6px}
+.rc .c{text-align:center}.rc hr{border:0;border-top:1px dashed var(--mut);margin:8px 0}.rc .ln{display:flex;justify-content:space-between;gap:8px}
+textarea{width:100%;min-height:200px;font:12px ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+@media(max-width:760px){.hero,.pos{grid-template-columns:1fr}}
+@media print{body *{visibility:hidden}#modal,#modal *{visibility:visible}#modal{position:absolute;background:none}}
+</style>
+</head>
+<body>
+<!-- =====================================================================
+ [0] GOOGLE SHEET: MIPANGILIO + INJINI YA KUHIFADHI (hakuna data inayobaki kwenye kivinjari)
+ Data yote husomwa na kuandikwa kwenye Google Sheet. Kila mawasiliano na Sheet
+ yanaonyesha ujumbe wa MAFANIKIO (kijani) au KUSHINDWA (nyekundu, una kitufe cha "Jaribu tena").
+===================================================================== -->
+<script>
+/* >>> BANDIKA HAPA "Web app URL" uliyopata baada ya Deploy ya Code.gs (inaishia /exec) <<< */
+var SHEET_URL='https://script.google.com/macros/s/AKfycbztJHG-09vbI0y5A3v4KgZKcEpg0SbySgfC7bS9LyPZXu2ZayEk-imEJ5G_eLxhJC9LYw/exec';
+/* Hiari: neno la siri, lazima liwe sawa na SECRET ndani ya Code.gs (acha tupu kama hutumii) */
+var SHEET_SECRET='lameck';
+/* Kuchapisha risiti moja kwa moja baada ya kila mauzo (true) au kwa kitufe tu (false) */
+var AUTO_PRINT=true;
+</script>
+<style>
+.tst{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99999;display:none;align-items:center;gap:10px;width:max-content;max-width:min(92vw,540px);padding:12px 14px;border-radius:12px;color:#fff;font-size:.95rem;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.32)}
+.tst.on{display:flex}.tst.ok{background:#0e5a43}.tst.err{background:#b3261e}.tst.busy{background:#32413a}
+.tst .ti{font-weight:700;font-size:1.1rem;flex:none}.tst .tm{flex:1;overflow-wrap:anywhere}
+.tst button{flex:none;min-height:0;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:4px 10px}
+.pill{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99998;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:999px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.pill .dot{width:10px;height:10px;border-radius:50%;background:#2e9e6b;flex:none}.pill.busy .dot{background:#e9a21a;animation:pp 1s infinite}.pill.err{border-color:#b3261e}.pill.err .dot{background:#b3261e}
+.pill button{min-height:0;padding:3px 10px;border-radius:999px;font-size:.8rem}
+@keyframes pp{50%{opacity:.25}}
+.spin{width:34px;height:34px;margin:0 auto 12px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--pri);animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin,.pill.busy .dot{animation:none}}
+</style>
+<script>
+var READY=false;
+var SYNC={snap:null,busy:false,dirty:false,promise:null,slidesLoaded:false,saleBusy:false,custom:false,lastLoad:'',tt:null,timer:null};
+var LBL={foods:'Vyakula',staff:'Wahudumu',sales:'Mauzo',shifts:'Saa za kazi',branches:'Matawi',settings:'Mipangilio',slides:'Picha'};
+var COLK={foods:function(r){return r.id},staff:function(r){return r.id},sales:function(r){return r.id},shifts:function(r){return r.user+'|'+r['in']}};
+
+/* ---------- ujumbe (toast) na kiashiria cha hali ---------- */
+function toastOff(){var t=document.getElementById('tst');if(t)t.className='tst'}
+function toast(type,msg,retry){
+ var t=document.getElementById('tst');
+ if(!t){t=document.createElement('div');t.id='tst';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}
+ clearTimeout(SYNC.tt);t.className='tst on '+type;
+ t.innerHTML='<span class="ti">'+(type==='ok'?'✔':type==='err'?'✖':'⟳')+'</span><span class="tm">'+esc(msg)+'</span>'
+  +(retry?'<button onclick="'+retry+'">Jaribu tena</button>':'')
+  +(type==='busy'?'':'<button aria-label="Funga" onclick="toastOff()">×</button>');
+ if(type==='ok')SYNC.tt=setTimeout(toastOff,3500)}
+function pill(st){
+ var p=document.getElementById('pill');
+ if(!p){p=document.createElement('div');p.id='pill';document.body.appendChild(p)}
+ st=st||(SYNC.busy?'busy':SYNC.dirty?'err':'ok');
+ var txt={ok:'Imeunganishwa',busy:'Inahifadhi…',err:'Haijahifadhiwa'}[st];
+ p.className='pill '+st;
+ p.innerHTML='<span class="dot"></span><span>'+txt+'</span>'+(st==='busy'?'':st==='err'?'<button onclick="save()">Jaribu tena</button>':'<button onclick="refresh(false)">Sasisha</button>')}
+
+/* ---------- mawasiliano na Google Sheet ---------- */
+function terr(m){var x=new Error(m);x.transient=true;return x}
+async function api1(action,data){
+ if(navigator.onLine===false)throw new Error('Hakuna mtandao');
+ var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},30000),res,j;
+ try{
+  try{res=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({action:action,key:SHEET_SECRET,data:data||{}}),signal:ctl.signal})}
+  catch(e){console.warn('[hifadhi]',action,e);throw terr(e&&e.name==='AbortError'?'Muda umeisha (mtandao ni polepole)':'Imeshindwa kufikia hifadhi (angalia mtandao)')}
+  if(!res.ok){console.warn('[hifadhi]',action,'HTTP',res.status);var he=terr('Hifadhi haipatikani kwa sasa (msimbo '+res.status+')');he.transient=res.status>=500||res.status===429;throw he}
+  try{j=await res.json()}catch(e){console.warn('[hifadhi] jibu si JSON: angalia Deploy > Who has access = Anyone');throw terr('Jibu la hifadhi si sahihi. Wasiliana na msimamizi')}
+ }finally{clearTimeout(tm)}
+ if(!j.ok){var se=new Error(j.error||'Hitilafu isiyojulikana');se.business=true;throw se}
+ return j}
+/* Hurudia yenyewe mara 2 kwa hitilafu za muda mfupi za mtandao (maombi yote ni salama kurudiwa isipokuwa noRetry) */
+async function api(action,data,noRetry){
+ var wait=[800,2500],n=0;
+ while(true){
+  try{return await api1(action,data)}
+  catch(e){if(noRetry||!e.transient||n>=wait.length)throw e;await new Promise(function(r){setTimeout(r,wait[n++])})}}}
+
+/* ---------- picha ya hali ya mwisho iliyohifadhiwa (ili kutuma mabadiliko tu) ---------- */
+function rebuildSnap(){
+ var sn={foods:{},staff:{},sales:{},shifts:{},branches:JSON.stringify(S.branches),settings:{shop:JSON.stringify(S.shop),adminPw:JSON.stringify(S.adminPw)},slides:[0,1,2,3,4].map(function(i){return (S.slides&&S.slides[i])||null})};
+ Object.keys(COLK).forEach(function(c){(S[c]||[]).forEach(function(r){sn[c][COLK[c](r)]=JSON.stringify(r)})});
+ SYNC.snap=sn}
+function snapRec(c,r){SYNC.snap[c][COLK[c](r)]=JSON.stringify(r)}
+function diff(){
+ var sn=SYNC.snap,ops=[],cm=[];
+ Object.keys(COLK).forEach(function(c){
+  var cur={},up=[],del=[];
+  (S[c]||[]).forEach(function(r){var k=COLK[c](r),j=JSON.stringify(r);cur[k]=1;if(sn[c][k]!==j){up.push(r);cm.push(function(){sn[c][k]=j})}});
+  Object.keys(sn[c]).forEach(function(k){if(!cur[k]){del.push(k);cm.push(function(){delete sn[c][k]})}});
+  if(up.length||del.length)ops.push({c:c,up:up,del:del})});
+ var bj=JSON.stringify(S.branches);
+ if(bj!==sn.branches){ops.push({c:'branches',all:S.branches.slice()});cm.push(function(){sn.branches=bj})}
+ var sj=JSON.stringify(S.shop),pj=JSON.stringify(S.adminPw);
+ if(sj!==sn.settings.shop||pj!==sn.settings.adminPw){ops.push({c:'settings',shop:S.shop,adminPw:S.adminPw});cm.push(function(){sn.settings.shop=sj;sn.settings.adminPw=pj})}
+ if(SYNC.slidesLoaded){
+  var ch={},any=false;
+  [0,1,2,3,4].forEach(function(i){var v=S.slides[i]||null;if(v!==sn.slides[i]){ch[i]=v;any=true;cm.push(function(){sn.slides[i]=v})}});
+  if(any)ops.push({c:'slides',set:ch})}
+ return{ops:ops,commit:function(){cm.forEach(function(f){f()})}}}
+
+/* ---------- kuhifadhi: kila mabadiliko hutumwa kwenye Google Sheet na kuonyesha matokeo ---------- */
+async function run(){
+ SYNC.busy=true;var labels=[],ok=true;pill('busy');
+ try{
+  while(true){
+   var d=diff();if(!d.ops.length)break;
+   toast('busy','Inahifadhi…');
+   try{
+    await api('apply',{ops:d.ops});d.commit();
+    d.ops.forEach(function(o){if(labels.indexOf(LBL[o.c])<0)labels.push(LBL[o.c])})
+   }catch(e){ok=false;toast('err','HAIJAHIFADHIWA: '+e.message,'save()');break}
+  }
+ }finally{SYNC.busy=false}
+ if(ok){SYNC.dirty=false;if(labels.length)toast('ok','Imehifadhiwa ('+labels.join(', ')+')')}
+ pill();return ok}
+function save(){
+ if(!READY)return Promise.resolve(false);
+ SYNC.dirty=true;
+ if(!SYNC.busy)SYNC.promise=run();
+ pill();return SYNC.promise}
+
+/* ---------- kupakia / kusasisha ---------- */
+function normalize(){
+ S.shop=S.shop||{name:'The Luwafu',phone:''};
+ S.adminPw=S.adminPw||'admin123';S.seq=+S.seq||0;
+ ['foods','staff','sales','shifts'].forEach(function(k){S[k]=S[k]||[]});
+ S.branches=(S.branches&&S.branches.length)?S.branches:['Tawi Kuu'];
+ S.foods.forEach(function(f){if(!f.cat)f.cat=/soda|juisi|maji|bia|chai|kahawa/i.test(f.name)?'Vinywaji':'Chakula Kikuu'});
+ S.slides=S.slides||[null,null,null,null,null]}
+function adopt(d){
+ var sl=(S&&S.slides)||null;S=d;S.slides=sl;normalize();rebuildSnap();
+ if(S.branches.indexOf(V.br)<0)V.br=S.branches[0]}
+function typing(){var a=document.activeElement;return !!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))}
+async function refresh(silent){
+ if(!READY)return;
+ if(SYNC.busy||SYNC.dirty||SYNC.saleBusy){if(!silent)toast('err','Subiri hifadhi ikamilike (au bonyeza "Jaribu tena"), kisha Sasisha.');return}
+ if(!silent)toast('busy','Inasasisha…');
+ try{
+  var r=await api('load');
+  if(r.empty)throw new Error('Hifadhi haina data');
+  if(SYNC.busy||SYNC.dirty||SYNC.saleBusy||(silent&&typing()))return;
+  var js=JSON.stringify(r.data);
+  if(js!==SYNC.lastLoad){SYNC.lastLoad=js;adopt(r.data);render()}
+  if(!silent)toast('ok','Data imesasishwa')
+ }catch(e){if(!silent)toast('err','Imeshindwa kusasisha: '+e.message,'refresh(false)')}}
+async function loadSlides(){
+ try{
+  var r=await api('slides');
+  if(SYNC.slidesLoaded)return;
+  S.slides=r.slides&&r.slides.length?r.slides:[null,null,null,null,null];
+  SYNC.snap.slides=[0,1,2,3,4].map(function(i){return S.slides[i]||null});
+  SYNC.slidesLoaded=true;
+  if(V.page==='home'&&!typing())render()
+ }catch(e){toast('err','Picha za ukurasa wa mwanzo hazikupakia: '+e.message,'loadSlides()')}}
+
+/* ---------- skrini za kuanza: kupakia, kushindwa, mpangilio wa kwanza ---------- */
+function loadingH(m){return '<div class="card" style="max-width:460px;margin:14vh auto;text-align:center"><div class="spin"></div><p>'+esc(m)+'</p></div>'}
+function showLoadErr(e){
+ SYNC.custom=true;
+ $('#app').innerHTML='<div class="card" style="max-width:520px;margin:10vh auto;text-align:center"><h2>✖ Mfumo haujaunganishwa</h2><p><b>'+esc(e.message)+'</b></p><p class="mut">Angalia mtandao wako kisha bonyeza "Jaribu tena". Tatizo likiendelea, wasiliana na msimamizi.</p><button class="p" onclick="boot()">Jaribu tena</button></div>';
+ toast('err','Mfumo haujaunganishwa: '+e.message,'boot()')}
+function showSetup(){
+ SYNC.custom=true;
+ $('#app').innerHTML='<div class="card" style="max-width:520px;margin:10vh auto"><h2>Mfumo haujaunganishwa na hifadhi</h2><p class="mut">Wasiliana na msimamizi au fundi. Kama wewe ndiye fundi, bandika anwani ya hifadhi (Web app URL) hapa chini.</p><label for="surl">Anwani ya hifadhi (URL)</label><input id="surl" placeholder="https://script.google.com/macros/s/.../exec" onkeydown="if(event.key===\'Enter\')setupGo()"><p class="err" id="se" role="alert"></p><button class="p" onclick="setupGo()">Unganisha</button><p class="mut" style="font-size:.85rem">Ili isikuulize tena, weka anwani kwenye mstari <code>var SHEET_URL=\'\'</code> juu ya faili la HTML.</p></div>'}
+function setupGo(){
+ var u=$('#surl').value.trim();
+ if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(u)){$('#se').textContent='✖ Anwani si sahihi. Lazima ianze na https://script.google.com/ na iishie /exec';return}
+ SHEET_URL=u;boot()}
+async function boot(){
+ SYNC.custom=false;toastOff();
+ if(!SHEET_URL){showSetup();return}
+ $('#app').innerHTML=loadingH('Inaunganisha na mfumo…');
+ var first=false;
+ try{
+  var r=await api('load');
+  if(r.empty){
+   first=true;$('#app').innerHTML=loadingH('Mara ya kwanza: inaandaa mfumo…');
+   await api('init',{data:{shop:S.shop,adminPw:S.adminPw,seq:S.seq||0,foods:S.foods,staff:S.staff,sales:S.sales||[],shifts:S.shifts||[],branches:S.branches}});
+   r=await api('load');if(r.empty)throw new Error('Mfumo haukuandaliwa vizuri')}
+  S.slides=null;adopt(r.data);SYNC.lastLoad=JSON.stringify(r.data);
+  READY=true;SYNC.dirty=false;pill();
+  toast('ok',first?'Mfumo umeandaliwa kwa mara ya kwanza':'Mfumo uko tayari');
+  route();loadSlides();
+  if(!SYNC.timer)SYNC.timer=setInterval(function(){
+   if(!READY||document.hidden||SYNC.busy||SYNC.dirty||SYNC.saleBusy||typing())return;
+   var m=document.getElementById('modal');if(m&&m.classList.contains('on'))return;
+   refresh(true)},90000)
+ }catch(e){showLoadErr(e)}}
+window.addEventListener('offline',function(){if(READY)toast('err','Hakuna mtandao. Mabadiliko hayatahifadhiwa hadi mtandao urudi.')});
+window.addEventListener('online',function(){if(READY){if(SYNC.dirty)save();else toast('ok','Mtandao umerudi')}});
+window.addEventListener('beforeunload',function(e){if(READY&&(SYNC.busy||SYNC.dirty||SYNC.saleBusy)){e.preventDefault();e.returnValue=''}});
+</script>
+
+<div class="wrap" id="app"></div>
+<div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
+<!-- [2] SCRIPT YA KWANZA: zana ndogo ($, esc, tsh), data ya kuanzia (seed), kuhifadhi (save), kurasa za awali -->
+<script>
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function tsh(n){return 'TSh '+Math.round(n).toLocaleString('en-US')}
+function seed(){return{shop:{name:'Restaurant Yangu',phone:''},adminPw:'admin123',
+foods:[{id:'f1',name:'Pilau',price:5000},{id:'f2',name:'Chipsi Kuku',price:7000},{id:'f3',name:'Ugali Nyama',price:6000},{id:'f4',name:'Soda',price:1000},{id:'f5',name:'Juisi',price:2000}],
+staff:[{id:'s1',user:'asha',pw:'1234'},{id:'s2',user:'juma',pw:'1234'}],sales:[],seq:0}}
+var S=seed(); /* data halisi hupakiwa kutoka Google Sheet (angalia [0]); save() iko kwenye [0] */
+function dstr(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x}
+var today=dstr(new Date());
+var V={page:'home',tab:'foods',cart:[],q:'',rep:{mode:'day',date:today,month:today.slice(0,7),user:''}};
+function go(p,t){V.page=p;if(t)V.tab=t;render()}
+function render(){if(!READY){if(!SYNC.custom)$('#app').innerHTML=loadingH('Inapakia data…');return}var h='';
+if(V.page==='home')h=home();else if(V.page==='login')h=loginP();else if(V.page==='admin')h=admin();else h=posP();
+$('#app').innerHTML=h;if(V.page==='pos')menu()}
+function hdr(t,back){return '<div class="top"><div class="brand">'+esc(S.shop.name)+(t?' <span class="mut">/ '+t+'</span>':'')+'</div><button onclick="go(\'home\')">Mwanzo</button></div>'}
+function home(){return hdr('')+'<h1 style="font-size:2rem;margin-top:28px">Karibu. Unaenda wapi?</h1><div class="hero"><button class="big a" onclick="go(\'login\')"><h2>Msimamizi</h2><span>Vyakula, wahudumu na ripoti za mauzo</span></button><button class="big b" onclick="go(\'pos\')"><h2>Wahudumu</h2><span>Uza vyakula na toa risiti</span></button></div>'}
+function loginP(){return hdr('Msimamizi')+'<div class="card" style="max-width:360px"><h2>Ingia</h2><label>Nenosiri la msimamizi</label><input type="password" id="apw" onkeydown="if(event.key===\'Enter\')alogin()"><p class="err" id="e1"></p><button class="p" onclick="alogin()">Ingia</button><p class="mut" style="font-size:.85rem">Mfano: admin123</p></div>'}
+function alogin(){if($('#apw').value===S.adminPw)go('admin');else $('#e1').textContent='Nenosiri si sahihi. Jaribu tena.'}
+function admin(){var T=[['foods','Vyakula'],['staff','Wahudumu'],['rep','Ripoti'],['set','Mipangilio']];
+var b='<div class="tabs">'+T.map(function(t){return '<button class="'+(V.tab===t[0]?'on':'')+'" onclick="V.tab=\''+t[0]+'\';render()">'+t[1]+'</button>'}).join('')+'</div>';
+return hdr('Msimamizi')+b+(V.tab==='foods'?foodsT():V.tab==='staff'?staffT():V.tab==='rep'?repT():setT())}
+function foodsT(){return '<div class="card"><h3>Sajili chakula</h3><div class="row"><div><label>Jina</label><input id="fn"></div><div><label>Bei (TSh)</label><input id="fp" type="number" min="0"></div><button class="p" onclick="addFood()">Ongeza</button></div></div><div class="card tw" style="margin-top:12px"><table><tr><th>Jina</th><th>Bei (TSh)</th><th></th></tr>'+
+(S.foods.length?S.foods.map(function(f){return '<tr><td><input value="'+esc(f.name)+'" onchange="upFood(\''+f.id+'\',\'name\',this.value)"></td><td><input type="number" min="0" value="'+f.price+'" onchange="upFood(\''+f.id+'\',\'price\',this.value)"></td><td class="r"><button class="d" onclick="delFood(\''+f.id+'\')">Futa</button></td></tr>'}).join(''):'<tr><td colspan="3" class="mut">Hakuna chakula bado. Ongeza cha kwanza juu.</td></tr>')+'</table></div>'}
+function addFood(){var n=$('#fn').value.trim(),p=+$('#fp').value;if(!n||!(p>=0)||$('#fp').value==='')return;S.foods.push({id:uid(),name:n,price:p});save();render()}
+function upFood(id,k,v){var f=S.foods.find(function(x){return x.id===id});f[k]=k==='price'?+v:v.trim();save()}
+function delFood(id){S.foods=S.foods.filter(function(f){return f.id!==id});save();render()}
+function staffT(){return '<div class="card"><h3>Sajili mhudumu</h3><div class="row"><div><label>Jina la mtumiaji</label><input id="su"></div><div><label>Nenosiri</label><input id="sp"></div><button class="p" onclick="addStaff()">Ongeza</button></div><p class="err" id="e2"></p></div><div class="card tw" style="margin-top:12px"><table><tr><th>Jina la mtumiaji</th><th>Nenosiri</th><th></th></tr>'+
+(S.staff.length?S.staff.map(function(s){return '<tr><td><input value="'+esc(s.user)+'" onchange="upStaff(\''+s.id+'\',\'user\',this.value)"></td><td><input value="'+esc(s.pw)+'" onchange="upStaff(\''+s.id+'\',\'pw\',this.value)"></td><td class="r"><button class="d" onclick="delStaff(\''+s.id+'\')">Futa</button></td></tr>'}).join(''):'<tr><td colspan="3" class="mut">Hakuna mhudumu bado.</td></tr>')+'</table></div>'}
+function addStaff(){var u=$('#su').value.trim().toLowerCase(),p=$('#sp').value;if(!u||!p){$('#e2').textContent='Jaza jina na nenosiri.';return}
+if(S.staff.some(function(s){return s.user===u})){$('#e2').textContent='Jina hilo limeshatumika.';return}S.staff.push({id:uid(),user:u,pw:p});save();render()}
+function upStaff(id,k,v){var s=S.staff.find(function(x){return x.id===id});s[k]=k==='user'?v.trim().toLowerCase():v;save()}
+function delStaff(id){S.staff=S.staff.filter(function(s){return s.id!==id});save();render()}
+function setT(){return '<div class="card" style="max-width:420px"><h3>Mipangilio</h3><label>Jina la restaurant</label><input value="'+esc(S.shop.name)+'" onchange="S.shop.name=this.value.trim()||\'Restaurant\';save()"><label>Simu ya restaurant</label><input value="'+esc(S.shop.phone)+'" onchange="S.shop.phone=this.value.trim();save()"><label>Nenosiri la msimamizi</label><input value="'+esc(S.adminPw)+'" onchange="if(this.value)S.adminPw=this.value;save()"><p class="mut" style="font-size:.85rem">Nembo ya kampuni itawekwa kwenye risiti hatua ya baadaye. Sasa inatumia herufi ya kwanza ya jina.</p></div>'}
+/* reports */
+function range(){var r=V.rep,a,b;if(r.mode==='month'){var p=r.month.split('-');a=new Date(+p[0],+p[1]-1,1);b=new Date(+p[0],+p[1],1)}
+else{var d=new Date(r.date+'T00:00:00');if(r.mode==='week'){var w=(d.getDay()+6)%7;a=new Date(d.getFullYear(),d.getMonth(),d.getDate()-w);b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+7)}else{a=d;b=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}}return[a,b]}
+function repData(){var R=range(),u=V.rep.user;return S.sales.filter(function(s){var t=new Date(s.t);return t>=R[0]&&t<R[1]&&(!u||s.user===u)})}
+function repT(){var r=V.rep,L=repData(),R=range(),tot=L.reduce(function(a,s){return a+s.total},0),by={};
+L.forEach(function(s){by[s.user]=by[s.user]||{n:0,t:0};by[s.user].n++;by[s.user].t+=s.total});
+var lab=r.mode==='month'?r.month:dstr(R[0])+(r.mode==='week'?' hadi '+dstr(new Date(R[1]-864e5)):'');
+return '<div class="card"><div class="row"><div><label>Aina ya ripoti</label><select onchange="V.rep.mode=this.value;render()">'+[['day','Siku'],['week','Wiki'],['month','Mwezi']].map(function(o){return '<option value="'+o[0]+'"'+(r.mode===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div><div><label>'+(r.mode==='month'?'Mwezi':'Tarehe')+'</label>'+(r.mode==='month'?'<input type="month" value="'+r.month+'" onchange="V.rep.month=this.value||V.rep.month;render()">':'<input type="date" value="'+r.date+'" onchange="V.rep.date=this.value||V.rep.date;render()">')+'</div><div><label>Mhudumu</label><select onchange="V.rep.user=this.value;render()"><option value="">Wote (ripoti ya restaurant)</option>'+S.staff.map(function(s){return '<option'+(r.user===s.user?' selected':'')+'>'+esc(s.user)+'</option>'}).join('')+'</select></div><button class="p" onclick="pdfRep()">Pakua PDF</button><button onclick="exportCsv()">Hamisha (CSV)</button></div></div>'+
+'<p class="mut">Kipindi: '+lab+'</p><div class="stats"><div class="stat">Jumla ya mauzo<b>'+tsh(tot)+'</b></div><div class="stat">Idadi ya risiti<b>'+L.length+'</b></div><div class="stat">Wastani kwa risiti<b>'+tsh(L.length?tot/L.length:0)+'</b></div></div>'+
+'<div class="card tw"><h3>Kila mhudumu</h3><table><tr><th>Mhudumu</th><th class="r">Risiti</th><th class="r">Mauzo</th></tr>'+(Object.keys(by).length?Object.keys(by).map(function(k){return '<tr><td>'+esc(k)+'</td><td class="r">'+by[k].n+'</td><td class="r">'+tsh(by[k].t)+'</td></tr>'}).join(''):'<tr><td colspan="3" class="mut">Hakuna mauzo kwenye kipindi hiki.</td></tr>')+'</table></div>'+
+'<div class="card tw" style="margin-top:12px"><h3>Mauzo yote</h3><table><tr><th>Muda</th><th>Risiti</th><th>Mhudumu</th><th class="r">Jumla</th><th></th></tr>'+L.slice().reverse().map(function(s){return '<tr><td>'+new Date(s.t).toLocaleString('sw-TZ')+'</td><td>#'+s.no+'</td><td>'+esc(s.user)+'</td><td class="r">'+tsh(s.total)+'</td><td class="r"><button onclick="showRc(\''+s.id+'\')">Risiti</button></td></tr>'}).join('')+'</table></div>'}
+function exportCsv(){var q=function(v){return '"'+String(v).replace(/"/g,'""')+'"'},rows=[['Tarehe','Muda','Risiti','Mhudumu','Bidhaa','Jumla','Mteja','Simu']];
+repData().forEach(function(s){var d=new Date(s.t);rows.push([dstr(d),d.toTimeString().slice(0,5),s.no,s.user,s.items.map(function(i){return i.q+'x '+i.n+' @'+i.p}).join('; '),s.total,s.cust,s.phone])});
+show('<h3>Hamisha ripoti</h3><p class="mut">Nakili maandishi haya kisha ubandike kwenye Excel. Unaweza pia kupakua ripoti kwa PDF.</p><textarea id="csv" readonly>'+esc(rows.map(function(r){return r.map(q).join(',')}).join('\n'))+'</textarea><div class="row" style="margin-top:8px"><button class="p" onclick="$(\'#csv\').select();try{document.execCommand(\'copy\')}catch(e){}">Nakili</button><button onclick="closeM()">Funga</button></div>')}
+/* POS */
+function posP(){return hdr('Mauzo')+'<div class="pos"><div class="card"><input id="sq" placeholder="Tafuta chakula..." oninput="V.q=this.value;menu()" value="'+esc(V.q)+'"><div class="grid" id="mn"></div></div><div class="card" id="cart">'+cartH()+'</div></div>'}
+function menu(){var q=V.q.toLowerCase(),L=S.foods.filter(function(f){return f.name.toLowerCase().indexOf(q)>-1});
+$('#mn').innerHTML=L.length?L.map(function(f){return '<button class="item" onclick="addC(\''+f.id+'\')"><b>'+esc(f.name)+'</b><small>'+tsh(f.price)+'</small></button>'}).join(''):'<p class="mut">Hakuna chakula kinachofanana.</p>'}
+function cartH(){var t=cartTot();return '<h3>Oda</h3>'+(V.cart.length?V.cart.map(function(c,i){return '<div class="cl"><div>'+esc(c.n)+'</div><input type="number" min="0" value="'+c.p+'" title="Bei" onchange="V.cart['+i+'].p=Math.max(0,+this.value||0);cartR()"><div class="q"><button onclick="qty('+i+',-1)">-</button>'+c.q+'<button onclick="qty('+i+',1)">+</button></div></div>'}).join(''):'<p class="mut">Gusa chakula kuongeza kwenye oda. Unaweza kubadilisha bei kwenye kisanduku.</p>')+'<div class="tot"><span>Jumla</span><span>'+tsh(t)+'</span></div><button class="p" style="width:100%" onclick="confirmS()"'+(V.cart.length?'':' disabled')+'>Thibitisha mauzo</button>'}
+function cartTot(){return V.cart.reduce(function(a,c){return a+c.p*c.q},0)}
+function cartR(){$('#cart').innerHTML=cartH()}
+function addC(id){var f=S.foods.find(function(x){return x.id===id}),c=V.cart.find(function(x){return x.id===id&&x.p===f.price});if(c)c.q++;else V.cart.push({id:id,n:f.name,p:f.price,q:1});cartR()}
+function qty(i,d){V.cart[i].q+=d;if(V.cart[i].q<1)V.cart.splice(i,1);cartR()}
+function confirmS(){show('<h3>Thibitisha mauzo</h3><p>Jumla: <b>'+tsh(cartTot())+'</b></p><label>Mhudumu</label><select id="cu"><option value="">Chagua jina lako</option>'+S.staff.map(function(s){return '<option>'+esc(s.user)+'</option>'}).join('')+'</select><label>Nenosiri</label><input type="password" id="cp"><label>Jina la mteja (si lazima)</label><input id="cn"><label>Simu ya mteja (si lazima)</label><input id="ct" type="tel"><p class="err" id="e3"></p><div class="row"><button class="p" onclick="doSale()">Kamilisha mauzo</button><button onclick="closeM()">Ghairi</button></div>')}
+function doSale(){var u=$('#cu').value,s=S.staff.find(function(x){return x.user===u});if(!s||s.pw!==$('#cp').value){$('#e3').textContent='Jina au nenosiri si sahihi.';return}
+var sale={id:uid(),no:String(++S.seq).padStart(4,'0'),t:new Date().toISOString(),user:u,items:V.cart.map(function(c){return{n:c.n,p:c.p,q:c.q}}),total:cartTot(),cust:$('#cn').value.trim(),phone:$('#ct').value.trim()};
+S.sales.push(sale);save();V.cart=[];render();showRc(sale.id)}
+function showRc(id){var s=S.sales.find(function(x){return x.id===id});if(!s)return;var d=new Date(s.t);
+show('<div class="rc"><div class="lg">'+esc((S.shop.name[0]||'R').toUpperCase())+'</div><div class="c"><b>'+esc(S.shop.name)+'</b><br>'+esc(S.shop.phone)+'</div><hr><div>Risiti #'+s.no+'</div><div>'+d.toLocaleString('sw-TZ')+'</div><div>Mhudumu: '+esc(s.user)+'</div>'+(s.cust?'<div>Mteja: '+esc(s.cust)+'</div>':'')+(s.phone?'<div>Simu: '+esc(s.phone)+'</div>':'')+'<hr>'+s.items.map(function(i){return '<div class="ln"><span>'+i.q+' x '+esc(i.n)+' @'+i.p.toLocaleString('en-US')+'</span><span>'+(i.p*i.q).toLocaleString('en-US')+'</span></div>'}).join('')+'<hr><div class="ln"><b>JUMLA</b><b>'+tsh(s.total)+'</b></div><hr><div class="c">Asante, karibu tena!</div></div><div class="row" style="margin-top:12px"><button class="p" onclick="closeM()">Sawa</button></div>')}
+function show(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on')}
+function closeM(){$('#modal').classList.remove('on')}
+render();
+</script>
+<!-- [3a] STYLE ndogo: picha ya mwanzo ya zamani, makundi (chips), stoo ndogo -->
+<style>.hl{width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin-top:8px;display:block;background:#0b120e}.ln{display:flex;justify-content:space-between;gap:8px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chips .on{background:var(--ink);color:var(--bg)}.lw{color:var(--bad)}.vd{text-decoration:line-through;opacity:.5}.item small{display:block}.item:disabled{opacity:.45;cursor:not-allowed}.rc img{width:100%;border-radius:8px;display:block}.big.b{background:#c9a24a;color:#1a1305}</style>
+<!-- [3] SCRIPT YA PILI: LOGO ya header, makundi ya vyakula, malipo, stoo, matawi, dashibodi, ripoti, mauzo (POS), kuingia/kutoka kazini, risiti -->
+<script>
+var LOGO='data:image/jpeg;base64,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',CATS=['Chakula Kikuu','Vinywaji','Vitafunio','Nyingine'],PAYS=['Cash','M-Pesa','Tigo Pesa','Airtel Money'];
+S.branches=S.branches||['Tawi Kuu'];S.shifts=S.shifts||[];
+if(S.shop.name==='Restaurant Yangu')S.shop.name='The Luwafu';
+S.foods.forEach(f=>{if(!f.cat)f.cat=/soda|juisi|maji|bia|chai|kahawa/i.test(f.name)?'Vinywaji':'Chakula Kikuu'});
+V.tab='dash';V.table='';V.disc=0;V.cat='';V.br=S.branches[0];V.rep.br='';V.rep.pay='';
+var sum=L=>L.reduce((a,s)=>a+s.total,0);
+var opts=(a,v,all)=>(all?'<option value="">'+all+'</option>':'')+a.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
+var topItems=L=>{var m={};L.forEach(s=>s.items.forEach(i=>{var o=m[i.n]=m[i.n]||{q:0,t:0};o.q+=i.q;o.t+=i.p*i.q}));return Object.keys(m).map(k=>[k,m[k]]).sort((a,b)=>b[1].q-a[1].q)};
+var auth=()=>{var u=$('#cu').value,s=S.staff.find(x=>x.user===u);return s&&s.pw===$('#cp').value?u:null};
+var tbl=(h,rows,empty)=>'<div class="tw"><table><tr>'+h.map(x=>'<th'+(x[0]==='>'?' class="r"':'')+'>'+x.replace('>','')+'</th>').join('')+'</tr>'+(rows||'<tr><td colspan="'+h.length+'" class="mut">'+empty+'</td></tr>')+'</table></div>';
+var tm=t=>new Date(t).toLocaleString('sw-TZ',{dateStyle:'short',timeStyle:'short'});
+home=()=>hdr('')+'<img class="hl" src="'+LOGO+'" alt="The Luwafu Premium Lounge and Gastronomy"><div class="hero" style="margin-top:16px"><button class="big a" onclick="go(\'login\')"><h2>Msimamizi</h2><span>Vyakula, stoo, wahudumu na ripoti</span></button><button class="big b" onclick="go(\'pos\')"><h2>Wahudumu</h2><span>Uza vyakula na toa risiti</span></button></div>';
+admin=()=>{var T=[['dash','Leo'],['foods','Vyakula'],['staff','Wahudumu'],['rep','Ripoti'],['set','Mipangilio']];
+return hdr('Msimamizi')+'<div class="tabs">'+T.map(t=>'<button class="'+(V.tab===t[0]?'on':'')+'" onclick="V.tab=\''+t[0]+'\';render()">'+t[1]+'</button>').join('')+'</div>'+({dash:dashT,foods:foodsT,staff:staffT,rep:repT,set:setT}[V.tab])()};
+var dashT=()=>{var a=new Date(dstr(new Date())+'T00:00:00'),L=S.sales.filter(s=>!s.void&&new Date(s.t)>=a),low=S.foods.filter(f=>f.stock!=null&&f.stock<=5),on=S.shifts.filter(x=>!x.out);
+return '<div class="stats"><div class="stat">Mauzo ya leo<b>'+tsh(sum(L))+'</b></div><div class="stat">Risiti za leo<b>'+L.length+'</b></div><div class="stat">Wahudumu kazini<b>'+on.length+'</b></div><div class="stat">Stoo inaisha<b>'+low.length+'</b></div></div><div class="card"><h3>Zinazouzwa zaidi leo</h3>'+tbl(['Chakula','>Idadi','>Mauzo'],topItems(L).slice(0,5).map(x=>'<tr><td>'+esc(x[0])+'</td><td class="r">'+x[1].q+'</td><td class="r">'+tsh(x[1].t)+'</td></tr>').join(''),'Hakuna mauzo leo bado.')+'</div><div class="card" style="margin-top:12px"><h3>Stoo inayoisha</h3>'+(low.length?low.map(f=>'<div>'+esc(f.name)+': <b class="lw">'+f.stock+'</b></div>').join(''):'<span class="mut">Hakuna. Stoo iko sawa.</span>')+'</div><div class="card" style="margin-top:12px"><h3>Waliopo kazini sasa</h3>'+(on.length?on.map(x=>'<div>'+esc(x.user)+', tangu '+tm(x.in)+'</div>').join(''):'<span class="mut">Hakuna aliyeingia kazini.</span>')+'</div>'};
+foodsT=()=>'<div class="card"><h3>Sajili chakula</h3><div class="row"><div><label>Jina</label><input id="fn"></div><div><label>Bei (TSh)</label><input id="fp" type="number" min="0"></div><div><label>Kundi</label><select id="fc">'+opts(CATS)+'</select></div><div><label>Stoo (acha tupu usipofuatilia)</label><input id="fs" type="number" min="0"></div><button class="p" onclick="addFood()">Ongeza</button></div></div><div class="card" style="margin-top:12px">'+tbl(['Jina','Bei (TSh)','Kundi','Stoo',''],S.foods.map(f=>'<tr><td><input value="'+esc(f.name)+'" onchange="upFood(\''+f.id+'\',\'name\',this.value)"></td><td><input type="number" min="0" value="'+f.price+'" onchange="upFood(\''+f.id+'\',\'price\',this.value)"></td><td><select onchange="upFood(\''+f.id+'\',\'cat\',this.value)">'+opts(CATS,f.cat)+'</select></td><td><input type="number" min="0" value="'+(f.stock==null?'':f.stock)+'" onchange="upFood(\''+f.id+'\',\'stock\',this.value)"></td><td class="r"><button class="d" onclick="delFood(\''+f.id+'\')">Futa</button></td></tr>').join(''),'Hakuna chakula bado. Ongeza cha kwanza juu.')+'</div>';
+addFood=()=>{var n=$('#fn').value.trim(),p=$('#fp').value,s=$('#fs').value;if(!n||p==='')return;S.foods.push({id:uid(),name:n,price:+p,cat:$('#fc').value,stock:s===''?null:+s});save();render()};
+upFood=(id,k,v)=>{var f=S.foods.find(x=>x.id===id);f[k]=k==='price'?+v:k==='stock'?(v===''?null:+v):v.trim();save()};
+var st0=staffT;staffT=()=>st0()+'<div class="card" style="margin-top:12px"><h3>Saa za kuingia kazini</h3>'+tbl(['Mhudumu','Aliingia','Alitoka','Muda'],S.shifts.slice(-30).reverse().map(x=>'<tr><td>'+esc(x.user)+'</td><td>'+tm(x.in)+'</td><td>'+(x.out?tm(x.out):'-')+'</td><td>'+(x.out?Math.round((new Date(x.out)-new Date(x.in))/6e4)+' dak':'Yuko kazini')+'</td></tr>').join(''),'Hakuna rekodi bado. Wahudumu huingia kazini kwenye ukurasa wa mauzo.')+'</div>';
+var st1=setT;setT=()=>st1()+'<div class="card" style="max-width:420px;margin-top:12px"><h3>Matawi</h3>'+S.branches.map((b,i)=>'<div class="row" style="margin-bottom:6px"><input value="'+esc(b)+'" onchange="renB('+i+',this.value)">'+(S.branches.length>1?'<button class="d" onclick="delB('+i+')">Futa</button>':'')+'</div>').join('')+'<div class="row" style="margin-top:8px"><input id="nb" placeholder="Jina la tawi jipya"><button class="p" onclick="addB()">Ongeza tawi</button></div></div>';
+var addB=()=>{var v=$('#nb').value.trim();if(v&&S.branches.indexOf(v)<0){S.branches.push(v);save();render()}};
+var renB=(i,v)=>{v=v.trim();if(!v)return;var o=S.branches[i];S.branches[i]=v;S.sales.forEach(s=>{if(s.br===o)s.br=v});S.shifts.forEach(s=>{if(s.br===o)s.br=v});if(V.br===o)V.br=v;save()};
+var delB=i=>{S.branches.splice(i,1);V.br=S.branches[0];V.rep.br='';save();render()};
+/* ripoti */
+var repAll=()=>{var R=range(),r=V.rep;return S.sales.filter(s=>{var t=new Date(s.t);return t>=R[0]&&t<R[1]&&(!r.user||s.user===r.user)&&(!r.br||(s.br||S.branches[0])===r.br)&&(!r.pay||(s.pay||'Cash')===r.pay)})};
+repData=()=>repAll().filter(s=>!s.void);
+repT=()=>{var r=V.rep,A=repAll(),L=A.filter(s=>!s.void),R=range(),tot=sum(L),by={},py={};
+L.forEach(s=>{var p=s.pay||'Cash';(by[s.user]=by[s.user]||{n:0,t:0}).n++;by[s.user].t+=s.total;py[p]=(py[p]||0)+s.total});
+var lab=r.mode==='month'?r.month:dstr(R[0])+(r.mode==='week'?' hadi '+dstr(new Date(R[1]-864e5)):''),set=(k,v)=>'V.rep.'+k+'='+v+';render()';
+var row=(a,b,c)=>'<tr><td>'+esc(a)+'</td><td class="r">'+b+'</td><td class="r">'+c+'</td></tr>';
+return '<div class="card"><div class="row"><div><label>Aina ya ripoti</label><select onchange="'+set('mode','this.value')+'">'+[['day','Siku'],['week','Wiki'],['month','Mwezi']].map(o=>'<option value="'+o[0]+'"'+(r.mode===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div><div><label>'+(r.mode==='month'?'Mwezi':'Tarehe')+'</label>'+(r.mode==='month'?'<input type="month" value="'+r.month+'" onchange="'+set('month','this.value||V.rep.month')+'">':'<input type="date" value="'+r.date+'" onchange="'+set('date','this.value||V.rep.date')+'">')+'</div><div><label>Mhudumu</label><select onchange="'+set('user','this.value')+'">'+opts(S.staff.map(s=>s.user),r.user,'Wote')+'</select></div><div><label>Malipo</label><select onchange="'+set('pay','this.value')+'">'+opts(PAYS,r.pay,'Yote')+'</select></div><button class="p" onclick="pdfRep()">Pakua PDF</button><button onclick="exportCsv()">Hamisha (CSV)</button></div></div>'+
+'<p class="mut">Kipindi: '+lab+'</p><div class="stats"><div class="stat">Jumla ya mauzo<b>'+tsh(tot)+'</b></div><div class="stat">Idadi ya risiti<b>'+L.length+'</b></div><div class="stat">Punguzo zilizotolewa<b>'+tsh(L.reduce((a,s)=>a+(s.disc||0),0))+'</b></div></div>'+
+'<div class="pos"><div class="card"><h3>Kila mhudumu</h3>'+tbl(['Mhudumu','>Risiti','>Mauzo'],Object.keys(by).map(k=>row(k,by[k].n,tsh(by[k].t))).join(''),'Hakuna mauzo kwenye kipindi hiki.')+'</div><div class="card"><h3>Njia za malipo</h3>'+tbl(['Malipo','','>Kiasi'],Object.keys(py).map(k=>row(k,'',tsh(py[k]))).join(''),'Hakuna mauzo.')+'</div></div>'+
+'<div class="card" style="margin-top:12px"><h3>Vinavyouzwa zaidi</h3>'+tbl(['Chakula','>Idadi','>Mauzo'],topItems(L).slice(0,8).map(x=>row(x[0],x[1].q,tsh(x[1].t))).join(''),'Hakuna mauzo.')+'</div>'+
+'<div class="card" style="margin-top:12px"><h3>Mauzo yote</h3>'+tbl(['Muda','Risiti','Mhudumu','Meza','Malipo','>Jumla',''],A.slice().reverse().map(s=>'<tr class="'+(s.void?'vd':'')+'"><td>'+tm(s.t)+'</td><td>#'+s.no+'</td><td>'+esc(s.user)+'</td><td>'+esc(s.table||'-')+'</td><td>'+esc(s.pay||'Cash')+'</td><td class="r">'+tsh(s.total)+'</td><td class="r"><button onclick="showRc(\''+s.id+'\')">Risiti</button> '+(s.void?'':'<button class="d" onclick="voidM(\''+s.id+'\')">Rudisha</button>')+'</td></tr>').join(''),'Hakuna mauzo kwenye kipindi hiki.')+'</div>'};
+var voidM=id=>show('<h3>Rudisha mauzo?</h3><p>Mauzo haya yataondolewa kwenye ripoti na bidhaa zitarudi stooni. Hatua hii haiwezi kutenduliwa.</p><div class="row"><button class="d" onclick="doVoid(\''+id+'\')">Ndiyo, rudisha</button><button onclick="closeM()">Ghairi</button></div>');
+var doVoid=id=>{var s=S.sales.find(x=>x.id===id);if(s&&!s.void){s.void=true;s.voidAt=new Date().toISOString();s.items.forEach(i=>{var f=S.foods.find(x=>x.id===i.id);if(f&&f.stock!=null)f.stock+=i.q});save()}closeM();render()};
+exportCsv=()=>{var q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=[['Tarehe','Muda','Risiti','Mhudumu','Meza','Malipo','Bidhaa','Punguzo','Jumla','Mteja','Simu']];
+repData().forEach(s=>{var d=new Date(s.t);rows.push([dstr(d),d.toTimeString().slice(0,5),s.no,s.user,s.table,s.pay||'Cash',s.items.map(i=>i.q+'x '+i.n+' @'+i.p).join('; '),s.disc||0,s.total,s.cust,s.phone])});
+show('<h3>Hamisha ripoti</h3><p class="mut">Nakili maandishi haya kisha ubandike kwenye Excel. Unaweza pia kupakua ripoti kwa PDF.</p><textarea id="csv" readonly>'+esc(rows.map(r=>r.map(q).join(',')).join('\n'))+'</textarea><div class="row" style="margin-top:8px"><button class="p" onclick="$(\'#csv\').select();try{document.execCommand(\'copy\')}catch(e){}">Nakili</button><button onclick="closeM()">Funga</button></div>')};
+/* mauzo */
+posP=()=>hdr('Mauzo')+'<div class="row" style="margin-bottom:12px"><button onclick="clockM(\'in\')">Ingia kazini</button><button onclick="clockM(\'out\')">Toka kazini</button></div><div class="pos"><div class="card"><div class="chips">'+['',...CATS].map(c=>'<button class="'+(V.cat===c?'on':'')+'" onclick="V.cat=\''+c+'\';render()">'+(c||'Zote')+'</button>').join('')+'</div><input id="sq" placeholder="Tafuta chakula..." oninput="V.q=this.value;menu()" value="'+esc(V.q)+'"><div class="grid" id="mn"></div></div><div class="card" id="cart">'+cartH()+'</div></div>';
+menu=()=>{var q=V.q.toLowerCase(),L=S.foods.filter(f=>f.name.toLowerCase().indexOf(q)>-1&&(!V.cat||f.cat===V.cat));
+$('#mn').innerHTML=L.length?L.map(f=>{var o=f.stock!=null&&f.stock<=0;return '<button class="item" onclick="addC(\''+f.id+'\')"'+(o?' disabled':'')+'><b>'+esc(f.name)+'</b><small>'+tsh(f.price)+'</small>'+(f.stock!=null?'<small class="'+(f.stock<=5?'lw':'')+'">'+(o?'Imeisha':'Imebaki '+f.stock)+'</small>':'')+'</button>'}).join(''):'<p class="mut">Hakuna chakula kinachofanana.</p>'};
+var cartSub=()=>V.cart.reduce((a,c)=>a+c.p*c.q,0);cartTot=()=>Math.max(0,cartSub()-(V.disc||0));
+cartH=()=>'<h3>Oda</h3><div class="row"><div><label>Meza / namba ya oda</label><input value="'+esc(V.table)+'" onchange="V.table=this.value"></div><div><label>Punguzo (TSh)</label><input type="number" min="0" value="'+(V.disc||'')+'" onchange="V.disc=Math.max(0,+this.value||0);cartR()"></div></div>'+(V.cart.length?V.cart.map((c,i)=>'<div class="cl"><div>'+esc(c.n)+'</div><input type="number" min="0" value="'+c.p+'" title="Bei" onchange="V.cart['+i+'].p=Math.max(0,+this.value||0);cartR()"><div class="q"><button onclick="qty('+i+',-1)">-</button>'+c.q+'<button onclick="qty('+i+',1)">+</button></div></div>').join(''):'<p class="mut">Gusa chakula kuongeza kwenye oda. Unaweza kubadilisha bei kwenye kisanduku.</p>')+'<div class="ln mut" style="margin-top:8px"><span>Jumla ndogo</span><span>'+tsh(cartSub())+'</span></div>'+(V.disc?'<div class="ln mut"><span>Punguzo</span><span>-'+tsh(Math.min(V.disc,cartSub()))+'</span></div>':'')+'<div class="tot"><span>Jumla</span><span>'+tsh(cartTot())+'</span></div><button class="p" style="width:100%" onclick="confirmS()"'+(V.cart.length?'':' disabled')+'>Thibitisha mauzo</button>';
+var inCart=id=>V.cart.filter(x=>x.id===id).reduce((a,c)=>a+c.q,0);
+addC=id=>{var f=S.foods.find(x=>x.id===id),c=V.cart.find(x=>x.id===id&&x.p===f.price);if(f.stock!=null&&inCart(id)>=f.stock)return;if(c)c.q++;else V.cart.push({id:id,n:f.name,p:f.price,q:1});cartR()};
+qty=(i,d)=>{var c=V.cart[i],f=S.foods.find(x=>x.id===c.id);if(d>0&&f&&f.stock!=null&&inCart(c.id)>=f.stock)return;c.q+=d;if(c.q<1)V.cart.splice(i,1);cartR()};
+var staffForm=(t,ok)=>show('<h3>'+t+'</h3><label>Mhudumu</label><select id="cu">'+opts(S.staff.map(s=>s.user),'','Chagua jina lako')+'</select><label>Nenosiri</label><input type="password" id="cp">'+ok);
+confirmS=()=>staffForm('Thibitisha mauzo','<label>Njia ya malipo</label><select id="cy">'+opts(PAYS)+'</select><label>Jina la mteja (si lazima)</label><input id="cn"><label>Simu ya mteja (si lazima)</label><input id="ct" type="tel"><p class="err" id="e3"></p><div class="row"><button class="p" onclick="doSale()">Kamilisha mauzo</button><button onclick="closeM()">Ghairi</button></div><p class="mut" style="font-size:.85rem">Jumla: '+tsh(cartTot())+'</p>');
+doSale=()=>{var u=auth();if(!u){$('#e3').textContent='Jina au nenosiri si sahihi.';return}
+var sub=cartSub(),sale={id:uid(),no:String(++S.seq).padStart(4,'0'),t:new Date().toISOString(),user:u,br:V.br,table:V.table.trim(),pay:$('#cy').value,items:V.cart.map(c=>({id:c.id,n:c.n,p:c.p,q:c.q})),sub:sub,disc:Math.min(V.disc||0,sub),total:cartTot(),cust:$('#cn').value.trim(),phone:$('#ct').value.trim()};
+sale.items.forEach(i=>{var f=S.foods.find(x=>x.id===i.id);if(f&&f.stock!=null)f.stock=Math.max(0,f.stock-i.q)});
+S.sales.push(sale);save();V.cart=[];V.disc=0;V.table='';render();showRc(sale.id)};
+var clockM=k=>staffForm(k==='in'?'Ingia kazini':'Toka kazini','<p class="err" id="e3"></p><div class="row"><button class="p" onclick="doClock(\''+k+'\')">Thibitisha</button><button onclick="closeM()">Ghairi</button></div>');
+var doClock=k=>{var u=auth();if(!u){$('#e3').textContent='Jina au nenosiri si sahihi.';return}var o=S.shifts.find(x=>x.user===u&&!x.out);
+if(k==='in'){if(o){$('#e3').textContent='Tayari umeingia kazini.';return}S.shifts.push({user:u,br:V.br,in:new Date().toISOString(),out:null})}else{if(!o){$('#e3').textContent='Hujaingia kazini.';return}o.out=new Date().toISOString()}save();closeM()};
+showRc=id=>{var s=S.sales.find(x=>x.id===id);if(!s)return;
+show('<div class="rc"><img src="'+LOGO+'" alt="The Luwafu"><div class="c" style="margin-top:6px">'+esc(S.shop.phone)+'</div><hr><div>Risiti #'+s.no+(s.void?' (IMERUDISHWA)':'')+'</div><div>'+new Date(s.t).toLocaleString('sw-TZ')+'</div><div>Tawi: '+esc(s.br||S.branches[0])+'</div>'+(s.table?'<div>Meza/Oda: '+esc(s.table)+'</div>':'')+'<div>Mhudumu: '+esc(s.user)+'</div><div>Malipo: '+esc(s.pay||'Cash')+'</div>'+(s.cust?'<div>Mteja: '+esc(s.cust)+'</div>':'')+(s.phone?'<div>Simu: '+esc(s.phone)+'</div>':'')+'<hr>'+s.items.map(i=>'<div class="ln"><span>'+i.q+' x '+esc(i.n)+' @'+i.p.toLocaleString('en-US')+'</span><span>'+(i.p*i.q).toLocaleString('en-US')+'</span></div>').join('')+'<hr>'+(s.disc?'<div class="ln"><span>Jumla ndogo</span><span>'+tsh(s.sub)+'</span></div><div class="ln"><span>Punguzo</span><span>-'+tsh(s.disc)+'</span></div>':'')+'<div class="ln"><b>JUMLA</b><b>'+tsh(s.total)+'</b></div><hr><div class="c">Asante, karibu tena!</div></div><div class="row" style="margin-top:12px"><button class="p" onclick="closeM()">Sawa</button></div>')};
+save();render();
+</script>
+<!-- [4a] STYLE ya header ya ZAMANI (haitumiki tena kwa header; mpya iko lux-theme) -->
+<style>.hd{background:linear-gradient(135deg,#08110d,#15291f 55%,#08110d);border:1px solid #c9a24a;border-radius:14px;color:#f1e6c8;padding:14px 16px;margin-bottom:16px;box-shadow:inset 0 3px 0 #c9a24a}.hd .tp{display:flex;align-items:center;justify-content:space-between;gap:12px}.hd .tp img{height:54px;border-radius:8px;display:block}.hd .nm{font:700 1.2rem 'Bricolage Grotesque',sans-serif;color:#e8c76a}.hd .nm small{display:block;font:400 .8rem Figtree,sans-serif;color:#b9ad8a}.hd .ct{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;font-size:.9rem;color:#dcc88f}.hd .ct span{display:inline-flex;align-items:center;gap:7px}.hd .ct svg{flex:none;color:#c9a24a}.hd button{background:#c9a24a;color:#1a1305;border:0;font-weight:600}.hd.hm{text-align:center;padding:22px 16px}.hd.hm img{width:100%;max-width:460px;border-radius:12px;margin:0 auto;display:block}.hd.hm .ct{justify-content:center;margin-top:16px;font-size:1rem}</style>
+<!-- [4b] SCRIPT: aikoni na mawasiliano ya zamani (cItems/contact bado zinatumika kwenye risiti) -->
+<script>
+var IC={p:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',l:'<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',e:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'};
+var cItems=()=>{var s=S.shop;return [['p',s.phone],['p',s.phone2],['l',s.loc],['e',s.email]].filter(x=>x[1])};
+var contact=()=>{var a=cItems();return '<div class="ct">'+(a.length?a.map(x=>'<span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[x[0]]+'</svg>'+esc(x[1])+'</span>').join(''):'<span>Weka simu, eneo na barua pepe kwenye Mipangilio ya msimamizi</span>')+'</div>'};
+hdr=t=>'<div class="hd"><div class="tp"><div style="display:flex;align-items:center;gap:12px"><img src="'+LOGO+'" alt="'+esc(S.shop.name)+'"><div class="nm">'+esc(S.shop.name)+(t?'<small>'+t+'</small>':'')+'</div></div><button onclick="go(\'home\')">Mwanzo</button></div>'+contact()+'</div>';
+home=()=>'<div class="hd hm"><img src="'+LOGO+'" alt="'+esc(S.shop.name)+'">'+contact()+'</div><div class="hero"><button class="big a" onclick="go(\'login\')"><h2>Msimamizi</h2><span>Vyakula, stoo, wahudumu na ripoti</span></button><button class="big b" onclick="go(\'pos\')"><h2>Wahudumu</h2><span>Uza vyakula na toa risiti</span></button></div>';
+var st2=setT;setT=()=>st2()+'<div class="card" style="max-width:420px;margin-top:12px"><h3>Mawasiliano (header na risiti)</h3><label>Simu ya pili</label><input value="'+esc(S.shop.phone2||'')+'" onchange="S.shop.phone2=this.value.trim();save()"><label>Eneo (location)</label><input value="'+esc(S.shop.loc||'')+'" onchange="S.shop.loc=this.value.trim();save()"><label>Barua pepe (email)</label><input type="email" value="'+esc(S.shop.email||'')+'" onchange="S.shop.email=this.value.trim();save()"></div>';
+var sr=showRc;showRc=id=>{sr(id);var c=$('#mbox .rc .c');if(c)c.innerHTML=cItems().map(x=>esc(x[1])).join('<br>')};
+render();
+</script>
+<!-- [5a] STYLE ya risiti (jedwali la bidhaa) -->
+<style>.rc .rl{max-width:230px;margin:0 auto}.rt{width:100%;min-width:0;font-size:.8rem}.rt th,.rt td{padding:3px 2px;border:0;text-align:right}.rt th:first-child,.rt td:first-child{text-align:left}</style>
+<!-- [5] SCRIPT: LOGO2 (risiti na PDF), namba za simu za kuanzia, risiti ya sasa (showRc) -->
+<script>
+var LOGO2='data:image/jpeg;base64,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';
+var sh=S.shop;if(!sh.phone&&!sh.phone2&&!sh.phone3&&!sh.loc&&!sh.email){sh.phone='0744065662';sh.phone2='0655844657';sh.phone3='0666666666';sh.email='yusuphlameck@gmail.com';sh.loc='Ruvuma, Songea'}
+cItems=()=>{var s=S.shop,p=[s.phone,s.phone2,s.phone3].filter(Boolean).join(' / ');return [['p',p],['l',s.loc],['e',s.email]].filter(x=>x[1])};
+setT=()=>st1()+'<div class="card" style="max-width:420px;margin-top:12px"><h3>Mawasiliano (header na risiti)</h3><label>Simu ya pili</label><input value="'+esc(S.shop.phone2||'')+'" onchange="S.shop.phone2=this.value.trim();save()"><label>Simu ya tatu</label><input value="'+esc(S.shop.phone3||'')+'" onchange="S.shop.phone3=this.value.trim();save()"><label>Eneo (location)</label><input value="'+esc(S.shop.loc||'')+'" onchange="S.shop.loc=this.value.trim();save()"><label>Barua pepe (email)</label><input type="email" value="'+esc(S.shop.email||'')+'" onchange="S.shop.email=this.value.trim();save()"></div>';
+showRc=id=>{var s=S.sales.find(x=>x.id===id);if(!s)return;var n=v=>v.toLocaleString('en-US');
+show('<div class="rc"><img class="rl" src="'+LOGO2+'" alt="'+esc(S.shop.name)+'"><div class="c" style="margin-top:6px">'+cItems().map(x=>esc(x[1])).join('<br>')+'</div><hr><div class="c"><b>Risiti Na: '+s.no+(s.void?' (IMERUDISHWA)':'')+'</b></div><div class="c">'+new Date(s.t).toLocaleString('sw-TZ')+'</div>'+'<div>Mhudumu: '+esc(s.user)+'</div>'+(s.table?'<div>Meza/Oda: '+esc(s.table)+'</div>':'')+(s.cust?'<div>Mteja: '+esc(s.cust)+'</div>':'')+(s.phone?'<div>Simu: '+esc(s.phone)+'</div>':'')+'<hr><table class="rt"><tr><th>Bidhaa</th><th>Bei</th><th>Idadi</th><th>Jumla</th></tr>'+s.items.map(i=>'<tr><td>'+esc(i.n)+'</td><td>'+n(i.p)+'</td><td>'+i.q+'</td><td>'+n(i.p*i.q)+'</td></tr>').join('')+'</table><hr>'+(s.disc?'<div class="ln"><span>Jumla ndogo</span><span>'+tsh(s.sub)+'</span></div><div class="ln"><span>Punguzo</span><span>-'+tsh(s.disc)+'</span></div>':'')+'<div class="ln"><b>JUMLA</b><b>'+tsh(s.total)+'</b></div><div class="ln"><span>Malipo</span><span>'+esc(s.pay||'Cash')+'</span></div><hr><div class="c">Asante, karibu tena!</div></div><div class="row" style="margin-top:12px"><button class="p" onclick="closeM()">Sawa</button></div>')};
+render();
+</script>
+<!-- [6] Maktaba za PDF (zinahitaji mtandao) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<!-- [7] SCRIPT YA ROUTING: go() kubadilisha ukurasa, login ya msimamizi, kupakua ripoti ya PDF -->
+<script>var A=false,DL=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+var TTL={home:'',login:'Msimamizi',admin:'Msimamizi',pos:'Wahudumu'};
+go=(p,t)=>{if(t)V.tab=t;if(p==='admin')A=true;if(p==='home')A=false;V.page=(p==='login'&&A)?'admin':p;render();
+var h=p==='pos'?'wahudumu':p==='home'?'':'admin';if(location.hash.slice(1)!==h){try{location.hash=h}catch(e){}}document.title=S.shop.name+(TTL[V.page]?' - '+TTL[V.page]:'')};
+var route=()=>{var h=location.hash.slice(1);V.page=h==='wahudumu'?'pos':h==='admin'?(A?'admin':'login'):'home';render();document.title=S.shop.name+(TTL[V.page]?' - '+TTL[V.page]:'')};
+window.addEventListener('hashchange',route);
+alogin=()=>{if($('#apw').value===S.adminPw)go('admin');else $('#e1').textContent='Nenosiri si sahihi. Jaribu tena.'};
+var msgM=(t,m)=>show('<h3>'+t+'</h3><p>'+m+'</p><div class="row"><button onclick="closeM()">Funga</button></div>');
+var pdfRep=()=>{var J=window.jspdf;if(!J)return msgM('Kupakua PDF','Maktaba ya PDF haikupakia. Angalia mtandao kisha jaribu tena.');
+
+var r=V.rep,L=repAll().filter(s=>!s.void),R=range(),tot=sum(L),by={},py={};
+L.forEach(s=>{var p=s.pay||'Cash';(by[s.user]=by[s.user]||{n:0,t:0}).n++;by[s.user].t+=s.total;py[p]=(py[p]||0)+s.total});
+var lab=r.mode==='month'?r.month:dstr(R[0])+(r.mode==='week'?' hadi '+dstr(new Date(R[1]-864e5)):'');
+var doc=new J.jsPDF({unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),y=12;
+try{doc.addImage(LOGO2,'JPEG',W/2-18,y,36,35.2)}catch(e){}
+y+=40;doc.setFontSize(9);doc.setTextColor(90);doc.text(cItems().map(x=>x[1]).join('   |   '),W/2,y,{align:'center'});y+=10;
+doc.setTextColor(0);doc.setFontSize(16);doc.text('Ripoti ya Mauzo',14,y);y+=6;doc.setFontSize(10);
+doc.text('Kipindi: '+lab+(r.user?'   Mhudumu: '+r.user:'')+(r.pay?'   Malipo: '+r.pay:''),14,y);y+=2;
+var T=(title,head,body,opt)=>{if(y>255){doc.addPage();y=14}doc.setFontSize(11);doc.text(title,14,y+6);doc.autoTable(Object.assign({startY:y+8,head:[head],body:body.length?body:[['Hakuna mauzo']],theme:'grid',styles:{fontSize:9},headStyles:{fillColor:[14,90,67]},margin:{left:14,right:14}},opt||{}));y=doc.lastAutoTable.finalY+4};
+T('Muhtasari',['Jumla ya mauzo','Idadi ya risiti','Punguzo zilizotolewa'],[[tsh(tot),String(L.length),tsh(L.reduce((a,s)=>a+(s.disc||0),0))]]);
+T('Kila mhudumu',['Mhudumu','Risiti','Mauzo'],Object.keys(by).map(k=>[k,String(by[k].n),tsh(by[k].t)]));
+T('Njia za malipo',['Malipo','Kiasi'],Object.keys(py).map(k=>[k,tsh(py[k])]));
+T('Vinavyouzwa zaidi',['Chakula','Idadi','Mauzo'],topItems(L).slice(0,10).map(x=>[x[0],String(x[1].q),tsh(x[1].t)]));
+T('Mauzo yote',['Muda','Risiti','Mhudumu','Meza','Malipo','Jumla'],L.map(s=>[tm(s.t),'#'+s.no,s.user,s.table||'-',s.pay||'Cash',tsh(s.total)]));
+var fnm='ripoti-'+lab.replace(/[^\w-]+/g,'_')+'.pdf';if(DL){DL.save({filename:'ripoti-'+lab.replace(/[^\w-]+/g,'_')+'.pdf',data:doc.output('arraybuffer')}).catch(e=>{if(!e||e.code!=='declined')msgM('Kupakua PDF','Faili halikuhifadhiwa. Jaribu tena.')})}else{doc.save(fnm)}};
+route();
+</script>
+<!-- [8a] STYLE ya slideshow ya picha za vyakula -->
+<style>.sl{position:relative;aspect-ratio:16/8;border-radius:14px;overflow:hidden;margin-bottom:16px;background:#0b120e;border:1px solid #c9a24a}.sl .s{position:absolute;inset:0;opacity:0;transition:opacity 1.3s ease}.sl .s.on{opacity:1}.sl .s>svg,.sl .s>img{width:100%;height:100%;object-fit:cover;display:block}.sl .s.on>svg,.sl .s.on>img{animation:kb 6.5s ease-out forwards}@keyframes kb{from{transform:scale(1)}to{transform:scale(1.07)}}.sl .cap{position:absolute;left:0;right:0;bottom:0;padding:34px 18px 14px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#f4e7bd;font:700 1.4rem 'Bricolage Grotesque',sans-serif}.sl .dt{position:absolute;right:14px;bottom:18px;display:flex;gap:7px}.sl .dt button{width:10px;height:10px;padding:0;border-radius:50%;border:1px solid #f4e7bd;background:transparent}.sl .dt button.on{background:#c9a24a;border-color:#c9a24a;width:24px;border-radius:6px}@media(prefers-reduced-motion:reduce){.sl .s.on>svg,.sl .s.on>img{animation:none}.sl .s{transition:none}}@media(max-width:760px){.sl{aspect-ratio:16/10}.sl .cap{font-size:1.1rem}}</style>
+<!-- [8] SCRIPT ya slideshow: orodha ya picha (PHOTO), kupakia picha mpya, kubadilisha kila sekunde 4.5 -->
+<script>S.slides=S.slides||[null,null,null,null,null];
+var SN=['Pilau Maalum','Chipsi Kuku','Nyama Choma','Juisi Baridi','Samaki wa Kuchoma'],rs=7,rr=()=>(rs=rs*16807%2147483647)/2147483647;
+var sv=(i,c1,c2,b)=>'<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+SN[i]+'"><defs><radialGradient id="g'+i+'" cx=".5" cy=".45" r=".85"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></radialGradient></defs><rect width="800" height="400" fill="url(#g'+i+')"/>'+b+'</svg>';
+var plate=y=>'<ellipse cx="400" cy="'+(y+14)+'" rx="270" ry="64" fill="#000" opacity=".35"/><ellipse cx="400" cy="'+y+'" rx="260" ry="62" fill="#f6f1e6"/><ellipse cx="400" cy="'+(y-4)+'" rx="215" ry="46" fill="#e8dfca"/>';
+var grains=(n,cx,cy,rx,ry,cols,r)=>{var o='';for(var k=0;k<n;k++){var a=rr()*6.283,d=Math.sqrt(rr()),x=(cx+Math.cos(a)*rx*d).toFixed(0),y=(cy+Math.sin(a)*ry*d).toFixed(0);o+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="'+(r*.45).toFixed(1)+'" transform="rotate('+(rr()*180|0)+' '+x+' '+y+')" fill="'+cols[k%cols.length]+'"/>'}return o};
+var ART=[
+()=>sv(0,'#7a4119','#1a0e06',plate(315)+'<ellipse cx="400" cy="265" rx="170" ry="66" fill="#a9601f"/>'+grains(280,400,262,165,58,['#d99a4a','#8c4812','#e9bd76','#b9692a'],7)+'<g fill="#f08a24"><circle cx="350" cy="245" r="7"/><circle cx="430" cy="230" r="6"/><circle cx="470" cy="266" r="7"/><circle cx="380" cy="290" r="6"/></g><g fill="#5b2b10"><rect x="330" y="258" width="34" height="22" rx="9"/><rect x="440" y="250" width="32" height="22" rx="9"/></g><g fill="#3f8a3a"><ellipse cx="400" cy="218" rx="10" ry="4" transform="rotate(-30 400 218)"/><ellipse cx="416" cy="215" rx="10" ry="4" transform="rotate(20 416 215)"/></g><g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="6" stroke-linecap="round"><path d="M360 190c-20-25 20-40 0-65"/><path d="M410 180c-20-25 20-40 0-70"/><path d="M460 190c-20-25 20-40 0-65"/></g>'),
+()=>{var f='';for(var k=0;k<30;k++){var x=310+rr()*190,y=235+rr()*50;f+='<rect x="'+x.toFixed(0)+'" y="'+y.toFixed(0)+'" width="14" height="82" rx="3" fill="'+(k%3?'#f2c14e':'#e2a52f')+'" transform="rotate('+(rr()*120-60|0)+' '+x.toFixed(0)+' '+y.toFixed(0)+')"/>'}
+return sv(1,'#a3321c','#1c0b07',plate(320)+f+'<g transform="rotate(-18 330 250)"><ellipse cx="330" cy="255" rx="92" ry="50" fill="#b4601c"/><ellipse cx="315" cy="238" rx="52" ry="20" fill="#e09a48" opacity=".7"/><rect x="410" y="248" width="66" height="16" rx="8" fill="#f5efe0"/><circle cx="478" cy="250" r="12" fill="#f5efe0"/><circle cx="478" cy="263" r="12" fill="#f5efe0"/></g><g transform="rotate(14 480 250)"><ellipse cx="490" cy="255" rx="86" ry="46" fill="#a9561a"/><ellipse cx="476" cy="240" rx="48" ry="18" fill="#d98c3c" opacity=".7"/></g><circle cx="320" cy="300" r="16" fill="#d83a2a"/><circle cx="560" cy="300" r="14" fill="#d83a2a"/>')},
+()=>{var m='';[150,235].forEach((y,j)=>{m+='<line x1="110" y1="'+y+'" x2="690" y2="'+y+'" stroke="#cfd3d8" stroke-width="5" stroke-linecap="round"/>';for(var k=0;k<5;k++){var x=160+k*105;m+='<rect x="'+x+'" y="'+(y-30)+'" width="78" height="60" rx="20" fill="#6a2e12"/><rect x="'+(x+6)+'" y="'+(y-26)+'" width="66" height="16" rx="8" fill="#9a4a1f" opacity=".8"/><path d="M'+(x+16)+' '+(y-20)+'l22 40M'+(x+40)+' '+(y-24)+'l22 44" stroke="#2a0f05" stroke-width="4"/>';if(k<4)m+='<rect x="'+(x+80)+'" y="'+(y-16)+'" width="22" height="32" rx="8" fill="'+((k+j)%2?'#4a9c3a':'#c04a7a')+'"/>'}});
+return sv(2,'#5a2312','#0d0605',m+'<path d="M0 400V340c40-40 60 10 100-30 30 50 70-20 110 20 40-50 70 10 110-10 40 40 80-30 120 10 40-40 80 20 120-20 40 40 80-10 120 20V400z" fill="#e8501b" transform="scale(1.18 1)"/><path d="M0 400V372c50-30 90 10 140-15 40 30 90-10 140 10 50-30 100 20 160-5 50 25 110-15 160 10 50-20 100 10 140-10V400z" fill="#ffb02e" transform="scale(1.18 1)"/>')},
+()=>{var s='',o='';for(var k=0;k<8;k++)s+='<line x1="300" y1="95" x2="'+(300+34*Math.cos(k*.785)).toFixed(0)+'" y2="'+(95+34*Math.sin(k*.785)).toFixed(0)+'" stroke="#ff8a00" stroke-width="3"/>';
+return sv(3,'#f39a2c','#4a1805','<circle cx="180" cy="310" r="52" fill="#f58a0b"/><circle cx="165" cy="292" r="14" fill="#ffc04d" opacity=".6"/><circle cx="625" cy="330" r="44" fill="#f58a0b"/><ellipse cx="400" cy="372" rx="170" ry="16" fill="#000" opacity=".3"/><path d="M310 150h180l-20 190c-2 12-10 18-22 18H352c-12 0-20-6-22-18z" fill="#ff9a1f"/><g fill="#fff" fill-opacity=".45"><rect x="345" y="170" width="44" height="44" rx="8" transform="rotate(-12 367 192)"/><rect x="410" y="200" width="42" height="42" rx="8" transform="rotate(14 431 221)"/><rect x="360" y="250" width="40" height="40" rx="8" transform="rotate(8 380 270)"/></g><rect x="440" y="30" width="14" height="200" rx="6" fill="#e0262b" transform="rotate(12 447 130)"/><path d="M300 90h200l-26 250c-2 14-12 22-26 22H352c-14 0-24-8-26-22z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".7" stroke-width="4"/><circle cx="300" cy="95" r="42" fill="#ff8a00"/><circle cx="300" cy="95" r="34" fill="#ffc04d"/>'+s)},
+()=>sv(4,'#14707f','#06161b',plate(318)+'<path d="M250 258c60-72 190-72 270 0-80 72-210 72-270 0z" fill="#d2a03d"/><path d="M520 258l72-48v96z" fill="#b9852a"/><g stroke="#8e6118" stroke-width="5" stroke-linecap="round" fill="none"><path d="M340 215c-14 30-14 60 0 86"/><path d="M390 208c-14 34-14 68 0 100"/><path d="M440 212c-14 32-14 64 0 90"/></g><circle cx="288" cy="250" r="9" fill="#2b1a05"/><circle cx="291" cy="247" r="3" fill="#fff"/><path d="M315 225c-12 20-12 44 0 64" stroke="#8e6118" stroke-width="4" fill="none"/><g><circle cx="560" cy="318" r="30" fill="#f6d54a"/><circle cx="560" cy="318" r="23" fill="#fbe98a"/><circle cx="245" cy="318" r="26" fill="#f6d54a"/><circle cx="245" cy="318" r="19" fill="#fbe98a"/></g><g fill="#3f8a3a"><ellipse cx="400" cy="205" rx="22" ry="7" transform="rotate(-20 400 205)"/><ellipse cx="430" cy="200" rx="20" ry="6" transform="rotate(15 430 200)"/></g>')];
+var art=i=>{rs=7+i;return ART[i]()};
+/* Picha halisi za chakula kwa slideshow ya mwanzo; picha zilizopakiwa na msimamizi zina kipaumbele. */
+var PHOTO=[
+'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1600&q=85',
+'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=85',
+'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1600&q=85',
+'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1600&q=85',
+'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=1600&q=85'
+];
+var slides=()=>'<div class="sl" role="group" aria-label="Picha halisi za vyakula">'+SN.map((n,i)=>'<div class="s'+(i?'':' on')+'"><img src="'+(S.slides[i]||PHOTO[i])+'" alt="'+n+'" loading="'+(i?'lazy':'eager')+'" onerror="this.onerror=null;this.src=\'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1600&q=80\'"><div class="cap">'+n+'</div></div>').join('')+'<div class="dt">'+SN.map((n,i)=>'<button class="'+(i?'':'on')+'" aria-label="'+n+'" onclick="slideGo('+i+')"></button>').join('')+'</div></div>';
+var SI=0,slideGo=n=>{var a=document.querySelectorAll('.sl .s'),d=document.querySelectorAll('.sl .dt button');if(!a.length)return;SI=(n+a.length)%a.length;a.forEach((e,i)=>e.classList.toggle('on',i===SI));d.forEach((e,i)=>e.classList.toggle('on',i===SI))};
+setInterval(()=>{var el=$('.sl');if(el&&!document.hidden&&!el.matches(':hover'))slideGo(SI+1)},4500);
+home=()=>{SI=0;return '<div class="hd hm"><img src="'+LOGO+'" alt="'+esc(S.shop.name)+'">'+contact()+'</div>'+slides()+'<div class="hero"><button class="big a" onclick="go(\'login\')"><h2>Msimamizi</h2><span>Vyakula, stoo, wahudumu na ripoti</span></button><button class="big b" onclick="go(\'pos\')"><h2>Wahudumu</h2><span>Uza vyakula na toa risiti</span></button></div>'};
+var upSlide=(i,inp)=>{var f=inp.files[0];if(!f)return;if(!SYNC.slidesLoaded)return msgM('Picha','Picha za sasa bado hazijapakiwa. Subiri kidogo kisha jaribu tena.');var fr=new FileReader();fr.onload=()=>{var im=new Image();im.onload=()=>{var c=document.createElement('canvas'),k=Math.min(1,1000/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.slides[i]=c.toDataURL('image/jpeg',.72);save();render()};im.onerror=()=>msgM('Picha','Faili hili si picha.');im.src=fr.result};fr.readAsDataURL(f)};
+var st4=setT;setT=()=>st4()+'<div class="card" style="max-width:520px;margin-top:12px"><h3>Picha za ukurasa wa mwanzo</h3><p class="mut" style="font-size:.85rem">Slideshow sasa hutumia picha halisi za vyakula moja kwa moja. Unaweza kupakia picha zako hapa ili zibadilishe picha za mwanzo.</p>'+SN.map((n,i)=>'<div class="row" style="margin-bottom:8px"><div style="flex:1 1 150px">'+(i+1)+'. '+esc(n)+'</div><input type="file" accept="image/*" onchange="upSlide('+i+',this)">'+(S.slides[i]?'<button class="d" onclick="S.slides['+i+']=null;save();render()">Rudisha ya awali</button>':'')+'</div>').join('')+'</div>';
+route();
+</script>
+
+<!-- [9] MUONEKANO MPYA: header, ukurasa wa mwanzo, login, marekebisho ya simu. Hariri hapa kwa muonekano. -->
+<style id="lux-theme">
+/* ===== MUONEKANO MPYA: header, ukurasa wa mwanzo, login (simu kwanza, kisha PC) =====
+   RANGI: badilisha --gold (dhahabu), --deep (kijani kizito) hapa chini. */
+:root{--gold:#c9a24a;--gold2:#e8c76a;--deep:#08110d;--deep2:#15291f}
+.wrap{max-width:1200px;padding:10px 14px 28px}
+@media(min-width:900px){.wrap{padding:14px 24px 40px}}
+
+/* ---- HEADER: nembo kushoto, vitufe kulia (PC) au menyu ya mistari mitatu (simu) ---- */
+.lh{position:sticky;top:8px;z-index:15;margin-bottom:18px;border-radius:16px;color:#f1e6c8;
+ background:linear-gradient(135deg,var(--deep),var(--deep2) 60%,var(--deep));border:1px solid var(--gold);
+ box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 2px 0 var(--gold)}
+.lh-in{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 8px}
+.lh-brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1;color:inherit;text-decoration:none;border-radius:12px}
+.lh-brand:focus-visible,.lh-nav button:focus-visible,.lh-bt:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.lh-logo{flex:none;width:56px;height:56px;border-radius:12px;border:1px solid var(--gold);background-color:#050a07;background-repeat:no-repeat;background-size:168px auto;background-position:-55px -8px}
+.lh-nm{min-width:0;line-height:1.15}
+.lh-nm b{display:block;font:700 1.15rem 'Bricolage Grotesque',Figtree,sans-serif;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-nm small{display:block;margin-top:2px;font-size:.78rem;color:#b9ad8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-nav{display:none;gap:6px}
+.lh-nav button,.lh-dd button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(201,162,74,.45);background:transparent;color:#f1e6c8;font-weight:600}
+.lh-nav button:hover,.lh-dd button:hover{background:rgba(201,162,74,.16)}
+.lh-nav button.on,.lh-dd button.on{background:var(--gold);color:#1a1305;border-color:var(--gold)}
+.lh svg{flex:none}
+.lh-bt{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:12px;border:1px solid rgba(201,162,74,.55);background:transparent;color:var(--gold2)}
+.lh-dd{display:none;padding:4px 10px 12px;gap:8px;grid-template-columns:1fr}
+.lh-dd.open{display:grid}
+.lh-dd button{justify-content:flex-start;border-radius:12px;width:100%}
+@media(min-width:700px){.lh-nav{display:flex}.lh-bt,.lh-dd,.lh-dd.open{display:none}.lh-in{padding:10px 14px 10px 10px}.lh-logo{width:60px;height:60px;background-size:180px auto;background-position:-59px -9px}.lh-nm b{font-size:1.35rem}.lh-nm small{font-size:.85rem}}
+
+/* ---- UKURASA WA MWANZO: maneno, vitufe viwili vikubwa, slideshow, mawasiliano ---- */
+.hr{display:grid;gap:18px;grid-template-columns:1fr;grid-template-areas:"tx" "ro" "sl" "ct";align-items:start}
+.hr-tx{grid-area:tx}.hr-ro{grid-area:ro}.hr-sl{grid-area:sl}.hr-ct{grid-area:ct}
+.hr h1{font-size:clamp(1.9rem,6.5vw,3.2rem);line-height:1.05;margin:4px 0 10px;letter-spacing:-.01em}
+.hr-tx p{margin:0;color:var(--mut);font-size:1.05rem;max-width:34ch}
+.hr-ro{display:grid;gap:12px}
+.role{display:flex;align-items:center;gap:16px;width:100%;min-height:92px;padding:16px 18px;border-radius:16px;text-align:left;border:1px solid var(--gold);
+ background:linear-gradient(135deg,var(--deep),var(--deep2));color:#f1e6c8;transition:transform .15s,box-shadow .15s}
+.role:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.22)}
+.role .ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:rgba(201,162,74,.16);color:var(--gold2)}
+.role h2{margin:0 0 2px;font-size:1.3rem;color:var(--gold2)}
+.role span{display:block;font-size:.92rem;opacity:.85;line-height:1.35}
+.role.w{background:var(--gold);color:#1a1305;border-color:var(--gold)}
+.role.w .ic{background:rgba(26,19,5,.12);color:#1a1305}.role.w h2{color:#1a1305}
+.hr-sl .sl{margin:0;aspect-ratio:16/10;box-shadow:0 12px 30px rgba(0,0,0,.2)}
+.hr-ct{display:grid;gap:10px;grid-template-columns:1fr}
+.cc{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:0}
+a.cc:hover{border-color:var(--gold)}
+.cc .ci{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--deep);color:var(--gold2)}
+.cc div{min-width:0}.cc small{display:block;color:var(--mut);font-size:.75rem}.cc b{display:block;font-weight:600;overflow-wrap:anywhere;font-size:.95rem}
+.cc a{color:inherit;text-decoration:none;white-space:nowrap}.cc a:hover{color:#8a6a1c;text-decoration:underline}.sl .dt button{min-height:0}
+@media(min-width:560px){.hr-ct{grid-template-columns:1fr 1fr}.hr-ct .cc:first-child{grid-column:1/-1}}
+@media(min-width:900px){
+ .hr-ct .cc:first-child{grid-column:auto}
+ .hr{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:32px;row-gap:18px;grid-template-areas:"tx sl" "ro sl" "ct ct";align-items:stretch}
+ .hr-sl .sl{aspect-ratio:auto;height:100%;min-height:380px}
+ .hr-sl{display:block}
+ .hr-ct{grid-template-columns:1.3fr 1fr 1.2fr}
+ .hr-tx{align-self:end}.hr-ro{align-self:start}
+ .hr h1{margin-top:0}
+}
+
+/* ---- MAREKEBISHO YA SIMU kwa kurasa zote (tabs, input, jedwali) ---- */
+@media(max-width:760px){
+ input,select,textarea{font-size:16px}
+ button{min-height:42px}
+ .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:-14px;margin-right:-14px;padding:0 14px 4px}
+ .tabs::-webkit-scrollbar{display:none}.tabs button{flex:none}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+ .row>*{flex:1 1 100%}.row>button{flex:1 1 auto}
+ #modal{padding:12px 8px}
+}
+@media(min-width:900px){.pos>.card:last-child{position:sticky;top:96px;align-self:start}}
+@media(prefers-reduced-motion:reduce){.role{transition:none}.role:hover{transform:none}}
+
+/* ---- UKURASA WA LOGIN WA MSIMAMIZI: kadi katikati ya skrini ---- */
+.lg{display:grid;place-items:center;min-height:calc(100vh - 190px);min-height:calc(100dvh - 190px);padding:8px 0 24px}
+.lgc{width:100%;max-width:400px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 22px;box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.lgi{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:var(--deep);color:var(--gold2);border:1px solid var(--gold)}
+.lgc h2{font-size:1.45rem;margin:0 0 4px}.lgc p{margin:0}
+.lgc label{text-align:left;margin-top:18px}.lgc input{min-height:46px;text-align:center;font-size:16px}
+.lgc .err{text-align:center;margin:8px 0}.lgc button.p{width:100%;min-height:48px;margin-bottom:10px}
+</style>
+
+<!-- [10] SCRIPT YA MWISHO (inashinda zote): hdr() header, home() mwanzo, loginP() login. Hariri hapa kwa muundo. -->
+<script>
+(function(){
+// Weka nembo (LOGO) kama picha ya kisanduku kidogo cha header
+var st=document.createElement('style');st.textContent='.lh-logo{background-image:url('+LOGO+')}';document.head.appendChild(st);
+// AIKONI: michoro midogo (nyumba, menyu, risiti, ngao, simu, eneo, barua)
+var I={
+ home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ pos:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+ adm:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ p:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+ l:'<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+ e:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'
+};
+var svg=function(k,s){s=s||20;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[k]+'</svg>'};
+// VITUFE VYA MENYU: [aikoni, jina linaloonekana, ukurasa wa kwenda, ukurasa wa sasa]
+var NAV=[['home','Mwanzo','home','home'],['pos','Wahudumu','pos','pos'],['adm','Msimamizi','login','admin']];
+var cur=function(){var p=V.page;return p==='login'?'admin':p};
+var navBtns=function(){var c=cur();return NAV.map(function(n){return '<button class="'+(n[3]===c?'on':'')+'" onclick="go(\''+n[2]+'\')"'+(n[3]===c?' aria-current="page"':'')+'>'+svg(n[0],18)+n[1]+'</button>'}).join('')};
+// Fungua/funga menyu kwenye simu
+window.toggleNav=function(){var d=document.getElementById('lhdd'),b=document.getElementById('lhbt');if(!d)return;var o=d.classList.toggle('open');b.setAttribute('aria-expanded',o);b.innerHTML=svg(o?'close':'menu',24)};
+// HEADER: inatumika kwenye kurasa ZOTE. 't' ni jina dogo la ukurasa (mfano 'Mauzo').
+// Kubadilisha muonekano wa header: hariri hapa na CSS ya '.lh' juu.
+hdr=function(t){
+ return '<header class="lh"><div class="lh-in"><a class="lh-brand" href="#" onclick="go(\'home\');return false" aria-label="Mwanzo"><span class="lh-logo" role="img" aria-label="'+esc(S.shop.name)+'"></span><span class="lh-nm"><b>'+esc(S.shop.name)+'</b><small>'+(t?esc(t):'Premium Lounge &amp; Gastronomy')+'</small></span></a>'
+ +'<nav class="lh-nav" aria-label="Menyu kuu">'+navBtns()+'</nav>'
+ +'<button class="lh-bt" id="lhbt" aria-label="Menyu" aria-expanded="false" aria-controls="lhdd" onclick="toggleNav()">'+svg('menu',24)+'</button></div>'
+ +'<nav class="lh-dd" id="lhdd" aria-label="Menyu kuu">'+navBtns()+'</nav></header>'};
+// MAWASILIANO: simu, eneo, barua pepe (huchukuliwa kwenye Mipangilio ya msimamizi)
+var chips=function(){var s=S.shop,o='';
+ var ph=[s.phone,s.phone2,s.phone3].filter(Boolean);
+ if(ph.length)o+='<div class="cc"><span class="ci">'+svg('p',18)+'</span><div><small>Piga simu</small><b>'+ph.map(function(p){return '<a href="tel:'+esc(p.replace(/[^\d+]/g,''))+'">'+esc(p)+'</a>'}).join(' &nbsp;/&nbsp; ')+'</b></div></div>';
+ if(s.loc)o+='<div class="cc"><span class="ci">'+svg('l',18)+'</span><div><small>Eneo</small><b>'+esc(s.loc)+'</b></div></div>';
+ if(s.email)o+='<a class="cc" href="mailto:'+esc(s.email)+'"><span class="ci">'+svg('e',18)+'</span><div><small>Barua pepe</small><b>'+esc(s.email)+'</b></div></a>';
+ return o||'<div class="cc"><div><b>Weka simu, eneo na barua pepe kwenye Mipangilio ya msimamizi</b></div></div>'};
+// UKURASA WA MWANZO: ukitaka kubadilisha maneno ya 'Karibu', hariri hapa.
+home=function(){SI=0;
+ return hdr('')+'<main class="hr"><div class="hr-tx"><h1>Karibu '+esc(S.shop.name)+'</h1><p>Chagua: Je wewe ni muhudumu au msimamizi (manager au Admin) Tafadhali chagua panapo kuhusu.</p></div>'
+ +'<div class="hr-ro"><button class="role w" onclick="go(\'pos\')"><span class="ic">'+svg('pos',28)+'</span><div><h2>Wahudumu</h2><span>Uza vyakula na toa risiti</span></div></button>'
+ +'<button class="role" onclick="go(\'login\')"><span class="ic">'+svg('adm',28)+'</span><div><h2>Msimamizi</h2><span>Vyakula, stoo, wahudumu na ripoti</span></div></button></div>'
+ +'<div class="hr-sl">'+slides()+'</div><div class="hr-ct">'+chips()+'</div></main>'};
+// UKURASA WA LOGIN WA MSIMAMIZI (kadi iko katikati)
+loginP=function(){return hdr('Msimamizi')+'<main class="lg"><div class="lgc"><span class="lgi">'+svg('adm',34)+'</span><h2>Ingia kama msimamizi</h2><p class="mut">Weka nenosiri ili kuendelea.</p><label for="apw">Nenosiri la msimamizi</label><input type="password" id="apw" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')alogin()"><p class="err" id="e1" role="alert"></p><button class="p" onclick="alogin()">Ingia</button><p class="mut" style="font-size:.85rem">Mfano: admin123</p></div></main>'};
+route();
+})();
+</script>
+<!-- [11] STYLE ya kuchapisha risiti (karatasi ya 80mm). Inachapisha risiti pekee, bila vitufe. -->
+<style>
+@media print{
+ @page{size:80mm auto;margin:3mm}
+ html,body{background:#fff!important}
+ body.printing>*:not(#modal){display:none!important}
+ body.printing #modal{display:block!important;position:static!important;background:none!important;padding:0!important;overflow:visible!important}
+ body.printing #modal .box{max-width:none!important;width:100%!important;padding:0!important;background:#fff!important;color:#000!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+ body.printing #mbox>.row{display:none!important}
+ body.printing #mbox .rc{color:#000!important;font-size:12px}
+ body.printing #mbox .rc hr{border-top:1px dashed #000!important}
+ body.printing #mbox .rc .rl{max-width:46mm!important}
+ body.printing #mbox .rt{font-size:11px}
+}
+</style>
+<!-- [12] SCRIPT YA MWISHO: risiti ya kuchapisha, kuingia/kutoka kazini, mauzo yanayothibitishwa na hifadhi kabla ya risiti, kisha mfumo unaanza -->
+<script>
+var clean=function(m){return String(m).replace(/[.\s]+$/,'')};
+
+/* ---------- KUCHAPISHA RISITI ---------- */
+function printRc(){
+ if(!document.querySelector('#mbox .rc'))return;
+ var b=document.body,finished=false,mq=window.matchMedia?window.matchMedia('print'):null,tm;
+ var done=function(){if(finished)return;finished=true;clearTimeout(tm);b.classList.remove('printing');window.removeEventListener('afterprint',done);if(mq&&mq.removeEventListener)mq.removeEventListener('change',onq)};
+ var onq=function(ev){if(!ev.matches)done()};
+ b.classList.add('printing');
+ window.addEventListener('afterprint',done);
+ if(mq&&mq.addEventListener)mq.addEventListener('change',onq);
+ tm=setTimeout(done,120000); /* usalama: kamwe usiache skrini imefichwa */
+ try{window.print()}catch(e){done();toast('err','Kuchapisha kumeshindikana. Jaribu tena kwa kitufe cha "Chapisha risiti".')}}
+var _rc=showRc;
+showRc=function(id){_rc(id);var r=document.querySelector('#mbox>.row');if(r)r.insertAdjacentHTML('afterbegin','<button class="p" onclick="printRc()">Chapisha risiti</button>')};
+
+/* ---------- KUINGIA / KUTOKA KAZINI (inathibitishwa na hifadhi, muda ni wa seva) ---------- */
+var _cs=confirmS;
+confirmS=function(){_cs();var e=$('#e3');if(e)e.insertAdjacentHTML('beforebegin','<p class="mut" style="font-size:.85rem;margin:8px 0 0">Unaweza kuuza ukiwa umeingia kazini tu.</p>')};
+doClock=async function(k){
+ var u=auth();if(!u){$('#e3').textContent='Jina au nenosiri si sahihi.';return}
+ if(SYNC.saleBusy||SYNC.clockBusy)return;
+ var btn=document.querySelector('#mbox button.p'),e3=$('#e3'),r;
+ SYNC.clockBusy=true;e3.textContent='';
+ if(btn){btn.disabled=true;btn.textContent='Inahifadhi…'}
+ try{
+  if(SYNC.busy||SYNC.dirty){if(!(await save()))throw new Error('mabadiliko ya awali hayajahifadhiwa')}
+  r=await api('clock',{kind:k,user:u,br:V.br},true)
+ }catch(err){
+  SYNC.clockBusy=false;if(btn){btn.disabled=false;btn.textContent='Thibitisha'}
+  var m=(k==='in'?'Kuingia kazini':'Kutoka kazini')+' HAKUJAHIFADHIWA: '+clean(err.message)+'.';
+  e3.textContent='✖ '+m;toast('err',m);return}
+ SYNC.clockBusy=false;
+ var sh=r.shift,i=S.shifts.findIndex(function(x){return x.user===sh.user&&x['in']===sh['in']});
+ if(i<0)S.shifts.push(sh);else S.shifts[i]=sh;snapRec('shifts',sh);
+ closeM();render();toast('ok',k==='in'?'Umeingia kazini: '+u:'Umetoka kazini: '+u);pill()};
+
+/* ---------- MAUZO: yanathibitishwa na hifadhi KABLA ya risiti; mhudumu lazima awe kazini ---------- */
+doSale=async function(){
+ var u=auth();if(!u){$('#e3').textContent='Jina au nenosiri si sahihi.';return}
+ if(SYNC.saleBusy||SYNC.clockBusy)return;
+ var sub=cartSub();V.saleId=V.saleId||uid();
+ var sale={id:V.saleId,t:new Date().toISOString(),user:u,br:V.br,table:V.table.trim(),pay:$('#cy').value,
+  items:V.cart.map(function(c){return{id:c.id,n:c.n,p:c.p,q:c.q}}),sub:sub,disc:Math.min(V.disc||0,sub),total:cartTot(),
+  cust:$('#cn').value.trim(),phone:$('#ct').value.trim()};
+ var btn=document.querySelector('#mbox button.p'),e3=$('#e3'),r;
+ SYNC.saleBusy=true;e3.textContent='';
+ if(btn){btn.disabled=true;btn.textContent='Inahifadhi…'}
+ toast('busy','Inahifadhi mauzo…');
+ try{
+  if(SYNC.busy||SYNC.dirty){if(!(await save()))throw new Error('mabadiliko ya awali hayajahifadhiwa')}
+  r=await api('addSale',{sale:sale})
+ }catch(err){
+  SYNC.saleBusy=false;
+  if(btn){btn.disabled=false;btn.textContent='Kamilisha mauzo'}
+  var m='Mauzo HAYAJAHIFADHIWA: '+clean(err.message)+'.'+(err.business?'':' Bonyeza "Kamilisha mauzo" kujaribu tena.');
+  e3.textContent='✖ '+m;toast('err',m);return}
+ SYNC.saleBusy=false;
+ if(r.dup&&r.sale)sale=r.sale;else{sale.no=r.no;sale.t=r.t||sale.t}
+ S.seq=r.seq;
+ Object.keys(r.stock||{}).forEach(function(id){var f=S.foods.find(function(x){return x.id===id});if(f){f.stock=r.stock[id];snapRec('foods',f)}});
+ S.sales.push(sale);snapRec('sales',sale);
+ V.saleId=null;V.cart=[];V.disc=0;V.table='';render();showRc(sale.id);
+ toast('ok','Mauzo #'+sale.no+' yamehifadhiwa');pill();
+ if(AUTO_PRINT)setTimeout(printRc,350)};
+boot();
+</script>
+
+</body>
+</html>
